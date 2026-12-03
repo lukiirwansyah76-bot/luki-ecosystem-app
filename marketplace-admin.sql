@@ -63,3 +63,48 @@ revoke all on function public.marketplace_admin_list_applications() from public,
 revoke all on function public.marketplace_admin_set_seller_status(uuid,text) from public, anon;
 grant execute on function public.marketplace_admin_list_applications() to authenticated;
 grant execute on function public.marketplace_admin_set_seller_status(uuid,text) to authenticated;
+
+
+-- Admin monitoring seluruh pesanan marketplace (read-only).
+create or replace function public.marketplace_admin_list_orders()
+returns table (
+  order_id uuid,
+  checkout_id uuid,
+  buyer_id uuid,
+  buyer_email text,
+  seller_id uuid,
+  seller_email text,
+  product_title text,
+  product_type text,
+  quantity integer,
+  unit_price numeric,
+  total_amount numeric,
+  currency text,
+  status text,
+  payment_status text,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (auth.jwt() ->> 'email') is distinct from 'lukiirwansyah76@gmail.com' then
+    raise exception 'Akses admin ditolak';
+  end if;
+
+  return query
+  select o.id, o.checkout_id, o.buyer_id, bu.email::text,
+         o.seller_id, su.email::text, o.product_title, o.product_type,
+         o.quantity, o.unit_price, o.total_amount, o.currency,
+         o.status, o.payment_status, o.created_at
+  from public.marketplace_order_records o
+  left join auth.users bu on bu.id = o.buyer_id
+  left join auth.users su on su.id = o.seller_id
+  order by o.created_at desc
+  limit 500;
+end;
+$$;
+
+revoke all on function public.marketplace_admin_list_orders() from public, anon;
+grant execute on function public.marketplace_admin_list_orders() to authenticated;

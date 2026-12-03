@@ -42,6 +42,11 @@ button{padding:11px 15px;margin:5px 4px 5px 0;border:0;border-radius:7px;backgro
 <h2>Pemeriksaan Produk</h2>
 <p class="muted">Setujui produk agar tampil di katalog publik, atau tolak produk yang tidak memenuhi ketentuan.</p>
 <div id="products">Memuat produk...</div>
+<hr style="border-color:#493b23;margin:28px 0">
+<h2>Monitoring Pesanan</h2>
+<p class="muted">Pantau pesanan dari seluruh pembeli dan penjual.</p>
+<div id="orderSummary" class="panel">Memuat ringkasan...</div>
+<div id="orders">Memuat pesanan...</div>
 
 </section>
 </main>
@@ -61,6 +66,7 @@ async function load(){
  if(!data?.length){
   $('applications').textContent='Belum ada pengajuan penjual.';
   await loadProducts();
+  await loadOrders();
   say('Data admin berhasil dimuat.');
   return;
  }
@@ -81,6 +87,7 @@ async function load(){
   $('applications').append(card);
  });
  await loadProducts();
+ await loadOrders();
  say('Data admin berhasil dimuat.');
 }
 
@@ -113,6 +120,58 @@ async function loadProducts(){
   box.append(card);
  });
 }
+
+async function loadOrders(){
+ const box=$('orders'), summary=$('orderSummary');
+ if(!box || !summary)return;
+ box.textContent='Memuat pesanan...';
+ const {data,error}=await db.rpc('marketplace_admin_list_orders');
+ if(error){
+  summary.textContent='Ringkasan tidak tersedia.';
+  box.textContent='Gagal memuat pesanan: '+error.message;
+  return;
+ }
+ const rows=data||[];
+ const total=rows.reduce((n,o)=>n+Number(o.total_amount||0),0);
+ const pending=rows.filter(o=>o.status==='pending').length;
+ const completed=rows.filter(o=>o.status==='completed').length;
+ summary.replaceChildren();
+ const line=document.createElement('p');
+ line.className='tag';
+ line.textContent='Total pesanan: '+rows.length+' • Menunggu: '+pending+' • Selesai: '+completed;
+ const value=document.createElement('h3');
+ value.textContent='Total nilai pesanan: '+new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR'}).format(total);
+ const note=document.createElement('p');
+ note.className='muted';
+ note.textContent='Nilai pesanan tercatat, bukan dana yang sudah diterima atau dapat dicairkan.';
+ summary.append(line,value,note);
+ box.replaceChildren();
+ if(!rows.length){box.textContent='Belum ada pesanan marketplace.';return;}
+ rows.forEach(o=>{
+  const card=document.createElement('article');
+  card.className='application';
+  const title=document.createElement('h3');
+  title.textContent=o.product_title;
+  const meta=document.createElement('p');
+  meta.className='tag';
+  meta.textContent='Status: '+o.status+' • Pembayaran: '+o.payment_status;
+  const buyer=document.createElement('p');
+  buyer.className='muted';
+  buyer.textContent='Pembeli: '+(o.buyer_email||o.buyer_id);
+  const seller=document.createElement('p');
+  seller.className='muted';
+  seller.textContent='Penjual: '+(o.seller_email||o.seller_id);
+  const detail=document.createElement('p');
+  detail.className='muted';
+  detail.textContent='Jumlah: '+o.quantity+' • '+new Date(o.created_at).toLocaleString('id-ID');
+  const price=document.createElement('p');
+  price.className='tag';
+  price.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:o.currency||'IDR'}).format(o.total_amount||0);
+  card.append(title,meta,buyer,seller,detail,price);
+  box.append(card);
+ });
+}
+
 async function decideProduct(id,decision,button){
  const action=decision==='active'?'menerbitkan':'menolak';
  if(!confirm('Yakin ingin '+action+' produk ini?'))return;
