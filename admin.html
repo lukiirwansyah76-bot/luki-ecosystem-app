@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>Admin | LUKI DIGITAL MARKETPLACE</title>
+<style>
+:root{--gold:#d9b66b;--bg:#090909;--panel:#171717}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:18px 5%;border-bottom:1px solid #493b23;display:flex;justify-content:space-between;gap:12px}
+a{color:var(--gold)}main{max-width:950px;margin:auto;padding:25px 16px 60px}
+h1,h2,h3{color:var(--gold)}.muted{color:#aaa;line-height:1.6}
+.panel,.application{background:var(--panel);border:1px solid #493b23;border-radius:14px;padding:18px;margin:16px 0}
+input{width:100%;padding:13px;margin:8px 0 14px;border:1px solid #55472f;border-radius:8px;background:#090909;color:white}
+button{padding:11px 15px;margin:5px 4px 5px 0;border:0;border-radius:7px;background:var(--gold);font-weight:bold;cursor:pointer}
+.reject{background:#492323;color:#fff}.secondary{background:#29241a;color:var(--gold);border:1px solid #725c32}
+#message{padding:12px;background:#201c13;border-radius:8px;color:#f0d99e;white-space:pre-wrap}
+.hidden{display:none!important}.tag{color:var(--gold);font-size:13px}
+</style>
+</head>
+<body>
+<header><b style="color:#d9b66b">◈ LUKI DIGITAL VISION — ADMIN</b><a href="./marketplace.html">Marketplace ↗</a></header>
+<main>
+<h1>Admin Marketplace</h1>
+<p class="muted">Pusat pemeriksaan pengajuan penjual dan pengelolaan status toko.</p>
+<div id="message">Silakan login menggunakan akun admin.</div>
+<section class="panel" id="loginPanel">
+<label>Email admin</label>
+<input id="email" type="email" autocomplete="username" placeholder="Email admin">
+<label>Password</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<button id="loginBtn">Login Admin</button>
+</section>
+<section class="panel hidden" id="dashboard">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<h2>Pengajuan Penjual</h2><button class="secondary" id="logoutBtn">Logout</button>
+</div>
+<div id="applications">Memuat data...</div>
+</section>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient(
+ 'https://gtedobyfhytzjmsqmnpi.supabase.co',
+ 'sb_publishable_6YRDYNz-_jgPrltSAJxBXQ_ue0VDoJi'
+);
+const $=id=>document.getElementById(id);
+const say=t=>$('message').textContent=t;
+
+async function load(){
+ const {data,error}=await db.rpc('marketplace_admin_list_applications');
+ if(error){say('Tidak dapat memuat pengajuan: '+error.message);return}
+ $('applications').replaceChildren();
+ if(!data?.length){$('applications').textContent='Belum ada pengajuan penjual.';return}
+ data.forEach(app=>{
+  const card=document.createElement('article');card.className='application';
+  const title=document.createElement('h3');title.textContent=app.business_name;
+  const status=document.createElement('p');status.className='tag';status.textContent='Status: '+app.status;
+  const desc=document.createElement('p');desc.className='muted';desc.textContent=app.description||'Tidak ada deskripsi.';
+  const email=document.createElement('p');email.className='muted';email.textContent='Kontak: '+app.contact_email;
+  card.append(title,status,desc,email);
+  if(app.status==='pending'){
+   const yes=document.createElement('button');yes.textContent='Setujui Penjual';
+   yes.onclick=()=>decide(app.user_id,'approved',yes);
+   const no=document.createElement('button');no.textContent='Tolak';no.className='reject';
+   no.onclick=()=>decide(app.user_id,'rejected',no);
+   card.append(yes,no);
+  }
+  $('applications').append(card);
+ });
+ say('Data pengajuan berhasil dimuat.');
+}
+async function decide(id,decision,button){
+ if(!confirm('Yakin ingin '+(decision==='approved'?'menyetujui':'menolak')+' pengajuan ini?'))return;
+ button.disabled=true;
+ const {data,error}=await db.rpc('marketplace_admin_set_seller_status',{
+  p_user_id:id,p_decision:decision
+ });
+ if(error){say('Gagal memperbarui status: '+error.message);button.disabled=false;return}
+ say(data||'Status berhasil diperbarui.');
+ await load();
+}
+async function showSession(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){$('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');return}
+ $('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');
+ await load();
+}
+$('loginBtn').onclick=async()=>{
+ const {error}=await db.auth.signInWithPassword({
+  email:$('email').value.trim(),password:$('password').value
+ });
+ if(error){say('Login gagal: '+error.message);return}
+ await showSession();
+};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();await showSession();say('Kamu sudah logout.')};
+await showSession();
+</script>
+</body>
+</html>

@@ -152,24 +152,26 @@ async function loadAccount(user){
  }
 
  const status = profile?.seller_status || 'not_seller';
+ const {data:app,error:appError} = await db.from('marketplace_seller_applications')
+  .select('status,business_name').eq('user_id',user.id).maybeSingle();
+ if(appError){say('Status pengajuan belum dapat dimuat: '+appError.message);return}
+ const effectiveStatus = app?.status || status;
  const labels = {
   not_seller:'Status: Belum menjadi penjual',
   pending:'Status: Pengajuan penjual menunggu persetujuan',
   approved:'Status: Penjual disetujui',
   rejected:'Status: Pengajuan penjual ditolak'
  };
- $('sellerStatus').textContent = labels[status] || status;
-
- if(status !== 'not_seller'){
+ $('sellerStatus').textContent = labels[effectiveStatus] || effectiveStatus;
+ if(app){
   $('applicationForm').classList.add('hidden');
-  const {data:app} = await db.from('marketplace_seller_applications')
-   .select('status').eq('user_id',user.id).maybeSingle();
-  $('applicationStatus').textContent = app
-   ? 'Pengajuan: '+app.status
-   : 'Status akun penjual: '+status;
- }else{
+  $('applicationStatus').textContent = 'Pengajuan '+app.business_name+': '+app.status;
+ }else if(status === 'not_seller'){
   $('applicationForm').classList.remove('hidden');
   $('applicationStatus').textContent = '';
+ }else{
+  $('applicationForm').classList.add('hidden');
+  $('applicationStatus').textContent = 'Status akun penjual: '+status;
  }
  say('Berhasil login ke LUKI DIGITAL MARKETPLACE.');
 }
