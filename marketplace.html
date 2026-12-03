@@ -63,6 +63,7 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid #29231a}
   <h2>Akun Saya</h2>
   <p id="userEmail" class="muted"></p>
   <p id="sellerStatus" class="status"></p>
+  <a id="sellerDashboardLink" class="hidden" href="./seller.html"><button>Dashboard Toko ↗</button></a>
   <button id="logoutBtn" class="secondary">Logout</button>
  </section>
 
@@ -163,6 +164,7 @@ async function loadAccount(user){
   rejected:'Status: Pengajuan penjual ditolak'
  };
  $('sellerStatus').textContent = labels[effectiveStatus] || effectiveStatus;
+ $('sellerDashboardLink').classList.toggle('hidden', effectiveStatus !== 'approved');
  if(app){
   $('applicationForm').classList.add('hidden');
   $('applicationStatus').textContent = 'Pengajuan '+app.business_name+': '+app.status;

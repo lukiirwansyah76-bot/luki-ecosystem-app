@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller Dashboard | LUKI DIGITAL MARKETPLACE</title>
+<style>
+:root{--gold:#d9b66b;--bg:#090909;--panel:#171717}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:18px 5%;border-bottom:1px solid #493b23;display:flex;justify-content:space-between;gap:12px}
+a{color:var(--gold)}main{max-width:950px;margin:auto;padding:25px 16px 60px}
+h1,h2,h3{color:var(--gold)}.muted{color:#aaa;line-height:1.6}
+.panel,.product{background:var(--panel);border:1px solid #493b23;border-radius:14px;padding:18px;margin:16px 0}
+input,textarea,select{width:100%;padding:13px;margin:8px 0 14px;border:1px solid #55472f;border-radius:8px;background:#090909;color:white}
+textarea{min-height:90px}button{padding:11px 15px;margin:5px 4px 5px 0;border:0;border-radius:7px;background:var(--gold);font-weight:bold}
+.secondary{background:#29241a;color:var(--gold);border:1px solid #725c32}
+#message{padding:12px;background:#201c13;border-radius:8px;color:#f0d99e;white-space:pre-wrap}
+.hidden{display:none!important}.tag{color:var(--gold);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.price{font-weight:bold;color:var(--gold)}
+</style>
+</head>
+<body>
+<header><b style="color:#d9b66b">◈ LUKI DIGITAL VISION — SELLER</b><a href="./marketplace.html">← Marketplace</a></header>
+<main>
+<h1>Dashboard Toko</h1>
+<p class="muted">Kelola produk dan pantau status publikasi tokomu.</p>
+<div id="message">Memeriksa akun...</div>
+<section class="panel" id="loginPanel">
+<h2>Login Penjual</h2>
+<label>Email</label><input id="email" type="email" placeholder="Email akun marketplace">
+<label>Password</label><input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+</section>
+<div id="dashboard" class="hidden">
+<section class="panel">
+<h2>Tokoku</h2><p id="accountEmail" class="muted"></p>
+<p id="sellerState" class="tag"></p>
+<button id="logoutBtn" class="secondary">Logout</button>
+</section>
+<section class="panel" id="productFormPanel">
+<h2>Tambah Produk</h2>
+<p class="muted">Produk baru akan berstatus menunggu pemeriksaan admin.</p>
+<form id="productForm">
+<label>Nama produk</label><input id="title" maxlength="140" required>
+<label>Kategori</label>
+<select id="type">
+<option value="digital">Produk digital</option>
+<option value="physical">Produk fisik</option>
+<option value="service">Jasa</option>
+<option value="course">Kursus</option>
+</select>
+<label>Deskripsi</label><textarea id="description" maxlength="3000"></textarea>
+<label>Harga (Rupiah)</label><input id="price" type="number" min="0" step="1" required>
+<button id="saveBtn" type="submit">Kirim Produk untuk Ditinjau</button>
+</form>
+</section>
+<section class="panel"><h2>Produk Saya</h2><div id="myProducts" class="grid">Memuat...</div></section>
+<section class="panel"><h2>Pesanan</h2>
+<p class="muted">Fitur pesanan dan pembayaran akan diaktifkan setelah alur checkout dan pembayaran aman diuji.</p></section>
+</div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://gtedobyfhytzjmsqmnpi.supabase.co','sb_publishable_6YRDYNz-_jgPrltSAJxBXQ_ue0VDoJi');
+const $=id=>document.getElementById(id);let user=null;
+const say=t=>$('message').textContent=t;
+function loggedOut(){user=null;$('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden')}
+async function enter(u){
+ user=u;$('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');
+ $('accountEmail').textContent=u.email||'';
+ const {data:profile,error}=await db.from('marketplace_profiles').select('seller_status').eq('user_id',u.id).maybeSingle();
+ if(error){say('Tidak dapat membaca status penjual: '+error.message);$('productFormPanel').classList.add('hidden');return}
+ if(profile?.seller_status!=='approved'){
+  $('sellerState').textContent='Akses toko belum disetujui.';
+  $('productFormPanel').classList.add('hidden');
+  $('myProducts').textContent='Dashboard hanya tersedia untuk penjual yang disetujui.';
+  say('Akun ini belum memiliki status penjual approved.');return;
+ }
+ $('sellerState').textContent='Status penjual: APPROVED';
+ $('productFormPanel').classList.remove('hidden');
+ say('Selamat datang di dashboard toko.');await loadProducts();
+}
+async function loadProducts(){
+ $('myProducts').textContent='Memuat produk...';
+ const {data,error}=await db.from('marketplace_products')
+ .select('id,title,description,product_type,price,currency,status').eq('user_id',user.id);
+ if(error){$('myProducts').textContent='Produk belum dapat dimuat: '+error.message;return}
+ $('myProducts').replaceChildren();
+ if(!data?.length){$('myProducts').textContent='Belum ada produk. Tambahkan produk pertamamu.';return}
+ data.forEach(p=>{
+  const card=document.createElement('article');card.className='product';
+  const h=document.createElement('h3');h.textContent=p.title;
+  const d=document.createElement('p');d.className='muted';d.textContent=p.description||'Tidak ada deskripsi.';
+  const t=document.createElement('p');t.className='tag';t.textContent='Kategori: '+p.product_type+' • Status: '+p.status;
+  const price=document.createElement('p');price.className='price';
+  price.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:p.currency||'IDR'}).format(p.price||0);
+  card.append(h,d,t,price);$('myProducts').append(card);
+ });
+}
+$('loginBtn').onclick=async()=>{
+ const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){say('Login gagal: '+error.message);return}await enter(data.user);
+};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();loggedOut();say('Kamu sudah logout.')};
+$('productForm').onsubmit=async e=>{
+ e.preventDefault();if(!user)return say('Silakan login dahulu.');
+ const price=Number($('price').value);
+ if(!Number.isFinite(price)||price<0)return say('Harga tidak valid.');
+ $('saveBtn').disabled=true;
+ const payload={user_id:user.id,title:$('title').value.trim(),description:$('description').value.trim(),product_type:$('type').value,price,currency:'IDR',status:'pending'};
+ const {error}=await db.from('marketplace_products').insert(payload);
+ $('saveBtn').disabled=false;
+ if(error){say('Produk gagal dikirim: '+error.message);return}
+ $('productForm').reset();say('Produk berhasil dikirim dan menunggu pemeriksaan admin.');
+ await loadProducts();
+};
+const {data:{session}}=await db.auth.getSession();
+if(session?.user)await enter(session.user);else loggedOut();
+</script>
+</body></html>
