@@ -1,7 +1,7 @@
-const CACHE="luki-vision-shell-v2";
+const CACHE="luki-vision-shell-v3";
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>
-  cache.addAll(["./","./index.html","./manifest.webmanifest","./icon.svg"])
+  cache.addAll(["./","./index.html","./manifest.webmanifest","./icon.svg","./marketplace.html"])
  ));
  self.skipWaiting();
 });
