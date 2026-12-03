@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "LUKI DIGITAL VISION",
+  "short_name": "LUKI VISION",
+  "description": "AI, Web3, Innovation — One Ecosystem, Many Possibilities",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

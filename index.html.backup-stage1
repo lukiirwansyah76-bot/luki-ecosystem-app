@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="LUKI DIGITAL VISION — One Ecosystem, Many Possibilities.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>LUKI DIGITAL VISION</title>
+<style>
+:root{--gold:#d9b66b;--bg:#090909;--panel:#151515;--muted:#aaa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29231a}
+.logo{font-weight:900;color:var(--gold);letter-spacing:2px}
+button{background:#211c12;color:var(--gold);border:1px solid #725c32;padding:10px 15px;border-radius:9px}
+.hero{text-align:center;padding:65px 20px 45px;background:radial-gradient(ellipse at top,#302515 0%,#090909 65%)}
+.hero h1{font-size:clamp(32px,7vw,60px);margin:10px 0;color:var(--gold)}
+.hero p{color:#ccc;line-height:1.7}
+.tag{color:var(--gold);letter-spacing:3px;font-size:12px}
+main{max-width:1000px;margin:auto;padding:25px 18px 60px}
+h2{color:var(--gold);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:25px}
+.card{background:linear-gradient(145deg,#1b1b1b,#101010);border:1px solid #403522;border-radius:17px;padding:22px;text-decoration:none;color:white;min-height:165px;transition:.2s}
+.card:active{transform:scale(.98)}
+.card .symbol{font-size:30px}
+.card h3{color:var(--gold);margin:14px 0 8px}
+.card p{font-size:13px;color:#bbb;line-height:1.6;margin:0}
+.card small{display:block;margin-top:14px;color:var(--gold)}
+.note{text-align:center;color:#888;font-size:12px;margin-top:30px}
+footer{text-align:center;border-top:1px solid #29231a;padding:25px;color:#888;font-size:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.hero{padding-top:48px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">◈ LUKI DIGITAL VISION</div>
+ <button id="lang">ENGLISH</button>
+</header>
+<section class="hero">
+ <div class="tag">AI • WEB3 • INNOVATION</div>
+ <h1 id="headline">Satu Ekosistem.<br>Banyak Kemungkinan.</h1>
+ <p id="intro">Satu pintu untuk belajar, berkarya, berkontribusi, dan membangun bisnis digital.</p>
+</section>
+<main>
+ <h2 id="division">Jelajahi Ekosistem Kami</h2>
+ <div class="grid">
+  <a class="card" href="https://nadi-network.web.app/">
+   <div class="symbol">🌐</div>
+   <h3>NADI NETWORK</h3>
+   <p id="nadi">Kontribusi, misi, komunitas, dan reward.</p>
+   <small id="open1">Jelajahi →</small>
+  </a>
+  <a class="card" href="https://lukiirwansyah76-bot.github.io/">
+   <div class="symbol">🎓</div>
+   <h3>NADI WEB3 ACADEMY</h3>
+   <p id="academy">Belajar Web3, blockchain, AI, dan teknologi masa depan.</p>
+   <small id="open2">Jelajahi →</small>
+  </a>
+  <a class="card" href="https://lukiirwansyah76-bot.github.io/Luki-platform/">
+   <div class="symbol">🎬</div>
+   <h3>LUKI PLATFORM</h3>
+   <p id="creator">Ruang video, kreator, dan komunitas digital.</p>
+   <small id="open3">Jelajahi →</small>
+  </a>
+  <div class="card">
+   <div class="symbol">🛍️</div>
+   <h3>LUKI DIGITAL MARKETPLACE</h3>
+   <p id="market">Pasar multi-penjual untuk produk, jasa, dan kursus.</p>
+   <small id="soon">Dalam pengembangan</small>
+  </div>
+ </div>
+ <p class="note" id="note">Satu akun dan integrasi lintas layanan merupakan target pengembangan bertahap.</p>
+</main>
+<footer>© 2026 LUKI DIGITAL VISION · ONE ECOSYSTEM, MANY POSSIBILITIES</footer>
+<script>
+const translations={
+ id:["Satu Ekosistem.<br>Banyak Kemungkinan.","Satu pintu untuk belajar, berkarya, berkontribusi, dan membangun bisnis digital.","Jelajahi Ekosistem Kami","Kontribusi, misi, komunitas, dan reward.","Belajar Web3, blockchain, AI, dan teknologi masa depan.","Ruang video, kreator, dan komunitas digital.","Pasar multi-penjual untuk produk, jasa, dan kursus.","Dalam pengembangan","Satu akun dan integrasi lintas layanan merupakan target pengembangan bertahap.","Jelajahi →"],
+ en:["One Ecosystem.<br>Many Possibilities.","One destination to learn, create, contribute, and build digital businesses.","Explore Our Ecosystem","Contribution, missions, community, and rewards.","Learn Web3, blockchain, AI, and future technologies.","A home for videos, creators, and digital communities.","A multi-vendor marketplace for products, services, and courses.","Coming soon","One account and cross-service integration are planned for gradual development.","Explore →"]
+};
+let current="id";
+document.getElementById("lang").onclick=()=>{
+ current=current==="id"?"en":"id";
+ const t=translations[current];
+ document.documentElement.lang=current;
+ ["headline","intro","division","nadi","academy","creator","market","soon","note"].forEach((id,i)=>document.getElementById(id).innerHTML=t[i]);
+ ["open1","open2","open3"].forEach(id=>document.getElementById(id).textContent=t[9]);
+ document.getElementById("lang").textContent=current==="id"?"ENGLISH":"BAHASA";
+};
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+ navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
