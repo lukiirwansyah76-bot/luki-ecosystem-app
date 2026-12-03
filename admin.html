@@ -224,7 +224,7 @@ async function loadOrders(){
   price.className='tag';
   price.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:o.currency||'IDR'}).format(o.total_amount||0);
   card.append(title,meta,buyer,seller,detail,price);
-  if(o.status==='completed' && o.payment_status!=='paid'){
+  if(o.status==='completed' && o.payment_status==='unpaid'){
    const b=document.createElement('button');
    b.textContent='Verifikasi Pembayaran';
    b.onclick=async()=>{
