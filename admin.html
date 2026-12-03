@@ -43,7 +43,20 @@ button{padding:11px 15px;margin:5px 4px 5px 0;border:0;border-radius:7px;backgro
 <p class="muted">Setujui produk agar tampil di katalog publik, atau tolak produk yang tidak memenuhi ketentuan.</p>
 <div id="products">Memuat produk...</div>
 <hr style="border-color:#493b23;margin:28px 0">
+
+<h2>Keuangan Marketplace</h2>
+<div class="application">
+<label>Komisi platform (%)</label>
+<input id="commissionPercent" type="number" min="0" max="100" step="0.01" value="5">
+<button id="saveCommission">Simpan Komisi</button>
+<button id="syncFinance" class="secondary">Sinkronkan Buku Besar</button>
+<div id="financeSummary" class="muted">Memuat...</div>
+</div>
+<h3>Permintaan Pencairan</h3>
+<div id="payouts">Memuat...</div>
+<hr style="border-color:#493b23;margin:28px 0">
 <h2>Monitoring Pesanan</h2>
+
 <p class="muted">Pantau pesanan dari seluruh pembeli dan penjual.</p>
 <div id="orderSummary" class="panel">Memuat ringkasan...</div>
 <div id="orders">Memuat pesanan...</div>
@@ -67,6 +80,7 @@ async function load(){
   $('applications').textContent='Belum ada pengajuan penjual.';
   await loadProducts();
   await loadOrders();
+  await loadFinance();
   say('Data admin berhasil dimuat.');
   return;
  }
@@ -121,6 +135,47 @@ async function loadProducts(){
  });
 }
 
+
+async function loadFinance(){
+ const box=$('financeSummary'), payouts=$('payouts');
+ const {data,error}=await db.rpc('marketplace_admin_finance_summary');
+ if(error){box.textContent=error.message;}
+ else{
+  const f=data?.[0]||{};
+  $('commissionPercent').value=f.commission_percent??5;
+  const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+  box.textContent='Komisi: '+rp(f.platform_commission)+' • Hak penjual: '+rp(f.seller_earnings)+' • Tertahan: '+rp(f.pending_payouts)+' • Sudah dibayar: '+rp(f.completed_payouts);
+ }
+ const r=await db.rpc('marketplace_admin_list_payouts');
+ payouts.replaceChildren();
+ if(r.error){payouts.textContent=r.error.message;return}
+ if(!r.data?.length){payouts.textContent='Belum ada permintaan pencairan.';return}
+ r.data.forEach(x=>{
+  const c=document.createElement('article');c.className='application';
+  const h=document.createElement('h3');
+  h.textContent='Rp'+Number(x.amount).toLocaleString('id-ID')+' • '+x.status;
+  const d=document.createElement('p');d.textContent=(x.seller_email||x.seller_id)+' • '+x.payout_destination;
+  c.append(h,d);
+  const choices=({pending:[['Setujui','approved'],['Tolak','rejected']],approved:[['Tandai sudah ditransfer','paid'],['Tolak','rejected']]})[x.status]||[];
+  choices.forEach(([label,decision])=>{
+   const b=document.createElement('button');b.textContent=label;
+   b.onclick=async()=>{
+    if(decision==='paid'&&!confirm('Pastikan transfer manual benar-benar sudah dilakukan. Lanjutkan?'))return;
+    b.disabled=true;
+    const z=await db.rpc('marketplace_admin_decide_payout',{
+     p_payout_id:x.payout_id,p_decision:decision,
+     p_note:decision==='paid'?'Transfer manual dikonfirmasi admin':null
+    });
+    if(z.error){say(z.error.message);b.disabled=false;return}
+    say('Status pencairan diperbarui.');
+    await loadFinance();
+   };
+   c.append(b);
+  });
+  payouts.append(c);
+ });
+}
+
 async function loadOrders(){
  const box=$('orders'), summary=$('orderSummary');
  if(!box || !summary)return;
@@ -168,6 +223,24 @@ async function loadOrders(){
   price.className='tag';
   price.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:o.currency||'IDR'}).format(o.total_amount||0);
   card.append(title,meta,buyer,seller,detail,price);
+  if(o.status==='completed' && o.payment_status!=='paid'){
+   const b=document.createElement('button');
+   b.textContent='Verifikasi Pembayaran';
+   b.onclick=async()=>{
+    const ref=prompt('Referensi pembayaran yang sudah benar-benar diverifikasi:');
+    if(!ref || ref.trim().length<4)return;
+    b.disabled=true;
+    const {error}=await db.rpc('marketplace_admin_confirm_payment',{
+     p_order_id:o.order_id,p_reference:ref.trim()
+    });
+    if(error){say(error.message);b.disabled=false;return}
+    const r=await db.rpc('marketplace_admin_sync_financials');
+    if(r.error){say(r.error.message);return}
+    say('Pembayaran diverifikasi dan buku besar diperbarui.');
+    await load();
+   };
+   card.append(b);
+  }
   box.append(card);
  });
 }
@@ -206,6 +279,19 @@ $('loginBtn').onclick=async()=>{
  });
  if(error){say('Login gagal: '+error.message);return}
  await showSession();
+};
+
+$('saveCommission').onclick=async()=>{
+ const n=Number($('commissionPercent').value);
+ if(!Number.isFinite(n)||n<0||n>100){say('Komisi harus 0 sampai 100%.');return}
+ const r=await db.rpc('marketplace_admin_set_commission',{p_percent:n});
+ if(r.error){say(r.error.message);return}
+ say('Komisi berhasil diperbarui.');await loadFinance();
+};
+$('syncFinance').onclick=async()=>{
+ const r=await db.rpc('marketplace_admin_sync_financials');
+ if(r.error){say(r.error.message);return}
+ say('Buku besar disinkronkan.');await loadFinance();
 };
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();await showSession();say('Kamu sudah logout.')};
 await showSession();

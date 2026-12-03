@@ -55,7 +55,21 @@ textarea{min-height:90px}button{padding:11px 15px;margin:5px 4px 5px 0;border:0;
 </form>
 </section>
 <section class="panel"><h2>Produk Saya</h2><div id="myProducts" class="grid">Memuat...</div></section>
+
+<section class="panel">
+<h2>Saldo & Keuangan</h2>
+<p class="muted">Saldo dari pesanan selesai dan pembayaran yang sudah diverifikasi admin.</p>
+<div id="sellerFinance" class="tag">Memuat saldo...</div>
+<label>Nominal pencairan (Rp)</label>
+<input id="payoutAmount" type="number" min="1" step="1" placeholder="Contoh: 50000">
+<label>Tujuan pencairan</label>
+<input id="payoutDestination" maxlength="200" placeholder="Bank/e-wallet dan nomor tujuan">
+<button id="requestPayout">Ajukan Pencairan</button>
+<h3>Riwayat Pencairan</h3>
+<div id="sellerPayoutHistory" class="muted"></div>
+</section>
 <section class="panel"><h2>Pesanan Masuk</h2>
+
 <p class="muted">Kelola pesanan pembeli. Pembayaran online belum diaktifkan.</p>
 <div id="sellerOrders">Memuat pesanan...</div></section>
 </div>
@@ -79,8 +93,29 @@ async function enter(u){
  }
  $('sellerState').textContent='Status penjual: APPROVED';
  $('productFormPanel').classList.remove('hidden');
- say('Selamat datang di dashboard toko.');await loadProducts();await loadOrders();
+ say('Selamat datang di dashboard toko.');await loadProducts();await loadOrders();await loadSellerFinance();
 }
+
+async function loadSellerFinance(){
+ const box=$('sellerFinance');
+ const r=await db.rpc('marketplace_seller_finance_summary');
+ if(r.error){box.textContent=r.error.message;return}
+ const f=r.data?.[0]||{};
+ const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+ box.textContent='Pendapatan: '+rp(f.total_earned)+' • Tertahan: '+rp(f.payout_reserved)+' • Saldo tersedia: '+rp(f.available_balance);
+ const h=await db.from('marketplace_payout_requests')
+  .select('amount,status,created_at').eq('seller_id',user.id)
+  .order('created_at',{ascending:false}).limit(20);
+ const hist=$('sellerPayoutHistory');hist.replaceChildren();
+ if(h.error){hist.textContent=h.error.message;return}
+ if(!h.data?.length){hist.textContent='Belum ada permintaan pencairan.';return}
+ h.data.forEach(x=>{
+  const line=document.createElement('p');
+  line.textContent=rp(x.amount)+' • '+x.status+' • '+new Date(x.created_at).toLocaleString('id-ID');
+  hist.append(line);
+ });
+}
+
 async function loadOrders(){
  const box=$('sellerOrders');
  if(!user || !box) return;
@@ -143,6 +178,18 @@ async function loadProducts(){
 $('loginBtn').onclick=async()=>{
  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
  if(error){say('Login gagal: '+error.message);return}await enter(data.user);
+};
+
+$('requestPayout').onclick=async()=>{
+ const amount=Number($('payoutAmount').value);
+ const destination=$('payoutDestination').value.trim();
+ if(!Number.isFinite(amount)||amount<=0||!destination){say('Isi nominal dan tujuan pencairan dengan benar.');return}
+ const r=await db.rpc('marketplace_seller_request_payout',{
+  p_amount:amount,p_destination:destination
+ });
+ if(r.error){say('Permintaan gagal: '+r.error.message);return}
+ say('Permintaan pencairan tercatat.');$('payoutAmount').value='';
+ await loadSellerFinance();
 };
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();loggedOut();say('Kamu sudah logout.')};
 $('productForm').onsubmit=async e=>{
