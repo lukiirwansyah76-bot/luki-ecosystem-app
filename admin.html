@@ -38,6 +38,11 @@ button{padding:11px 15px;margin:5px 4px 5px 0;border:0;border-radius:7px;backgro
 <h2>Pengajuan Penjual</h2><button class="secondary" id="logoutBtn">Logout</button>
 </div>
 <div id="applications">Memuat data...</div>
+<hr style="border-color:#493b23;margin:28px 0">
+<h2>Pemeriksaan Produk</h2>
+<p class="muted">Setujui produk agar tampil di katalog publik, atau tolak produk yang tidak memenuhi ketentuan.</p>
+<div id="products">Memuat produk...</div>
+
 </section>
 </main>
 <script type="module">
@@ -53,7 +58,12 @@ async function load(){
  const {data,error}=await db.rpc('marketplace_admin_list_applications');
  if(error){say('Tidak dapat memuat pengajuan: '+error.message);return}
  $('applications').replaceChildren();
- if(!data?.length){$('applications').textContent='Belum ada pengajuan penjual.';return}
+ if(!data?.length){
+  $('applications').textContent='Belum ada pengajuan penjual.';
+  await loadProducts();
+  say('Data admin berhasil dimuat.');
+  return;
+ }
  data.forEach(app=>{
   const card=document.createElement('article');card.className='application';
   const title=document.createElement('h3');title.textContent=app.business_name;
@@ -70,8 +80,51 @@ async function load(){
   }
   $('applications').append(card);
  });
- say('Data pengajuan berhasil dimuat.');
+ await loadProducts();
+ say('Data admin berhasil dimuat.');
 }
+
+async function loadProducts(){
+ const box=$('products');
+ box.textContent='Memuat produk...';
+ const {data,error}=await db.rpc('marketplace_admin_list_products');
+ if(error){box.textContent='Gagal memuat produk: '+error.message;return}
+ box.replaceChildren();
+ if(!data?.length){box.textContent='Belum ada produk yang dikirim penjual.';return}
+ data.forEach(p=>{
+  const card=document.createElement('article');card.className='application';
+  const title=document.createElement('h3');title.textContent=p.title;
+  const info=document.createElement('p');info.className='tag';
+  info.textContent='Kategori: '+p.product_type+' • Status: '+p.status;
+  const desc=document.createElement('p');desc.className='muted';
+  desc.textContent=p.description||'Tidak ada deskripsi.';
+  const seller=document.createElement('p');seller.className='muted';
+  seller.textContent='Penjual: '+(p.seller_email||p.seller_id);
+  const price=document.createElement('p');price.className='tag';
+  price.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:p.currency||'IDR'}).format(p.price||0);
+  card.append(title,info,desc,seller,price);
+  if(p.status==='pending'){
+   const yes=document.createElement('button');yes.textContent='Setujui & Terbitkan';
+   yes.onclick=()=>decideProduct(p.product_id,'active',yes);
+   const no=document.createElement('button');no.textContent='Tolak Produk';no.className='reject';
+   no.onclick=()=>decideProduct(p.product_id,'rejected',no);
+   card.append(yes,no);
+  }
+  box.append(card);
+ });
+}
+async function decideProduct(id,decision,button){
+ const action=decision==='active'?'menerbitkan':'menolak';
+ if(!confirm('Yakin ingin '+action+' produk ini?'))return;
+ button.disabled=true;
+ const {data,error}=await db.rpc('marketplace_admin_set_product_status',{
+  p_product_id:id,p_decision:decision
+ });
+ if(error){say('Gagal memperbarui produk: '+error.message);button.disabled=false;return}
+ say(data||'Status produk berhasil diperbarui.');
+ await load();
+}
+
 async function decide(id,decision,button){
  if(!confirm('Yakin ingin '+(decision==='approved'?'menyetujui':'menolak')+' pengajuan ini?'))return;
  button.disabled=true;
