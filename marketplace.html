@@ -2,61 +2,237 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<meta name="description" content="LUKI DIGITAL MARKETPLACE — produk digital, fisik, jasa, dan kursus.">
 <title>LUKI DIGITAL MARKETPLACE</title>
 <style>
-:root{--gold:#d9b66b;--bg:#090909}
+:root{--gold:#d9b66b;--bg:#090909;--panel:#171717}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
-header{padding:20px 6%;border-bottom:1px solid #29231a;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-weight:900;color:var(--gold);letter-spacing:1px}
+header{padding:18px 5%;border-bottom:1px solid #403522;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{color:var(--gold);font-weight:bold}
 a{color:var(--gold)}
-.back{border:1px solid #725c32;border-radius:9px;padding:10px 13px;text-decoration:none;font-size:13px}
-.hero{text-align:center;padding:65px 20px;background:radial-gradient(ellipse at top,#302515,#090909 68%)}
-.tag{font-size:12px;letter-spacing:3px;color:var(--gold)}
-h1{font-size:clamp(32px,7vw,56px);color:var(--gold);margin:16px 0}
-.hero p{max-width:680px;margin:auto;color:#ccc;line-height:1.8}
-main{max-width:1000px;margin:auto;padding:25px 18px 65px}
-h2{text-align:center;color:var(--gold)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:25px 0}
-.card{background:linear-gradient(145deg,#1b1b1b,#101010);border:1px solid #403522;border-radius:16px;padding:22px}
-.symbol{font-size:30px}
-h3{color:var(--gold);margin:12px 0 8px}
-.card p,.detail{font-size:14px;line-height:1.7;color:#bbb;margin:0}
-.panel{border:1px solid #725c32;border-radius:16px;padding:24px;background:#15120d;margin-top:28px}
-.panel h2{margin-top:0}
-.status{display:inline-block;border:1px solid #725c32;border-radius:99px;padding:7px 12px;color:var(--gold);font-size:12px}
-footer{text-align:center;border-top:1px solid #29231a;padding:25px;color:#888;font-size:12px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+main{max-width:850px;margin:auto;padding:25px 16px 60px}
+.hero{text-align:center;padding:35px 10px}
+h1,h2,h3{color:var(--gold)}
+.hero h1{font-size:clamp(30px,7vw,48px)}
+.hero p,.muted{color:#aaa;line-height:1.7}
+.panel{background:var(--panel);border:1px solid #493b23;border-radius:15px;padding:20px;margin:18px 0}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #55472f;background:#090909;color:white}
+textarea{min-height:90px}
+button{background:var(--gold);color:#090909;border:0;padding:12px 17px;border-radius:8px;font-weight:bold;margin:4px;cursor:pointer}
+button.secondary{background:#29241a;color:var(--gold);border:1px solid #725c32}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.product{background:#111;border:1px solid #403522;border-radius:12px;padding:16px}
+.price{color:var(--gold);font-weight:bold}
+.hidden{display:none!important}
+.status{color:var(--gold);font-size:14px}
+#message{padding:12px;border-radius:8px;background:#201c13;color:#f0d99e;white-space:pre-wrap}
+footer{text-align:center;color:#777;padding:25px;border-top:1px solid #29231a}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">◈ LUKI DIGITAL MARKETPLACE</div>
-<a class="back" href="./">← Kembali ke Ekosistem</a>
+ <div class="logo">◈ LUKI DIGITAL MARKETPLACE</div>
+ <a href="./">← Ekosistem</a>
 </header>
-<section class="hero">
-<div class="tag">AI • WEB3 • INNOVATION</div>
-<h1>Temukan. Jual. Berkembang.</h1>
-<p>Satu marketplace untuk mempertemukan pembeli dan penjual dalam ekosistem LUKI DIGITAL VISION — dari produk digital hingga layanan dan pembelajaran.</p>
-</section>
 <main>
-<h2>Satu Pasar, Banyak Peluang</h2>
-<div class="grid">
-<article class="card"><div class="symbol">💻</div><h3>Produk Digital</h3><p>E-book, template, desain, software, dan aset kreatif.</p></article>
-<article class="card"><div class="symbol">📦</div><h3>Produk Fisik</h3><p>Barang dan produk nyata dari penjual yang bergabung.</p></article>
-<article class="card"><div class="symbol">🧑‍💻</div><h3>Jasa Profesional</h3><p>Layanan kreatif, digital, konsultasi, dan keahlian.</p></article>
-<article class="card"><div class="symbol">🎓</div><h3>Kursus & Pembelajaran</h3><p>Kursus, materi belajar, pelatihan, dan berbagi pengetahuan.</p></article>
-</div>
-<section class="panel">
-<div style="text-align:center"><span class="status">SEDANG DIKEMBANGKAN</span></div>
-<h2>Marketplace Multi-Penjual</h2>
-<p class="detail">Platform dirancang terbuka bagi penjual yang memenuhi ketentuan. Pembayaran direncanakan terpusat melalui platform, dengan sistem komisi transparan dan pencairan kepada penjual. Pendaftaran penjual, transaksi, verifikasi, dan pembayaran belum dibuka pada tahap ini.</p>
-</section>
-<p class="detail" style="text-align:center;margin-top:25px">Bagian dari LUKI DIGITAL VISION · ONE ECOSYSTEM, MANY POSSIBILITIES</p>
+ <section class="hero">
+  <div class="muted">AI • WEB3 • INNOVATION</div>
+  <h1>Temukan. Jual. Berkembang.</h1>
+  <p>Marketplace multi-penjual untuk produk digital, produk fisik, jasa, dan kursus.</p>
+ </section>
+
+ <div id="message">Menghubungkan ke Marketplace...</div>
+
+ <section class="panel" id="authPanel">
+  <h2>Akun Marketplace</h2>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="email" placeholder="Email kamu">
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
+  <div>
+   <button id="loginBtn">Login</button>
+   <button id="signupBtn" class="secondary">Daftar Akun</button>
+  </div>
+  <p class="muted">Jika pendaftaran meminta verifikasi email, buka email kamu lalu verifikasi sebelum login.</p>
+ </section>
+
+ <section class="panel hidden" id="accountPanel">
+  <h2>Akun Saya</h2>
+  <p id="userEmail" class="muted"></p>
+  <p id="sellerStatus" class="status"></p>
+  <button id="logoutBtn" class="secondary">Logout</button>
+ </section>
+
+ <section class="panel hidden" id="applicationPanel">
+  <h2>Daftar Menjadi Penjual</h2>
+  <p class="muted">Ajukan toko kamu. Penjual harus mendapat persetujuan admin sebelum dapat menerbitkan produk.</p>
+  <form id="applicationForm">
+   <label>Nama toko / bisnis</label>
+   <input id="businessName" required maxlength="100" placeholder="Nama toko kamu">
+   <label>Deskripsi toko</label>
+   <textarea id="businessDescription" maxlength="1000" placeholder="Ceritakan produk atau layanan yang akan dijual"></textarea>
+   <label>Email kontak</label>
+   <input id="contactEmail" type="email" placeholder="Email untuk dihubungi">
+   <button type="submit">Kirim Pengajuan Penjual</button>
+  </form>
+  <p id="applicationStatus" class="status"></p>
+ </section>
+
+ <section class="panel">
+  <h2>Katalog Produk</h2>
+  <p class="muted">Produk yang telah disetujui dan berstatus aktif akan muncul di sini.</p>
+  <div id="products" class="grid">Memuat katalog...</div>
+ </section>
 </main>
 <footer>© 2026 LUKI DIGITAL VISION</footer>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://gtedobyfhytzjmsqmnpi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_6YRDYNz-_jgPrltSAJxBXQ_ue0VDoJi';
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const say = text => $('message').textContent = text;
+let currentUser = null;
+
+$('signupBtn').onclick = async () => {
+ const email = $('email').value.trim();
+ const password = $('password').value;
+ if (!email || password.length < 6) return say('Isi email dan password minimal 6 karakter.');
+ $('signupBtn').disabled = true;
+ const {data,error} = await db.auth.signUp({
+  email,password,
+  options:{data:{full_name:email.split('@')[0]}}
+ });
+ $('signupBtn').disabled = false;
+ if(error) return say('Pendaftaran gagal: '+error.message);
+ if(data.session) await loadAccount(data.session.user);
+ else say('Pendaftaran berhasil. Jika verifikasi email aktif, silakan verifikasi email dahulu, kemudian login.');
+};
+
+$('loginBtn').onclick = async () => {
+ const email = $('email').value.trim();
+ const password = $('password').value;
+ const {data,error} = await db.auth.signInWithPassword({email,password});
+ if(error) return say('Login gagal: '+error.message);
+ await loadAccount(data.user);
+};
+
+$('logoutBtn').onclick = async () => {
+ await db.auth.signOut();
+ currentUser = null;
+ showLoggedOut();
+ say('Kamu sudah logout.');
+};
+
+function showLoggedOut(){
+ $('authPanel').classList.remove('hidden');
+ $('accountPanel').classList.add('hidden');
+ $('applicationPanel').classList.add('hidden');
+}
+
+async function loadAccount(user){
+ currentUser = user;
+ $('authPanel').classList.add('hidden');
+ $('accountPanel').classList.remove('hidden');
+ $('userEmail').textContent = user.email || '';
+ $('applicationPanel').classList.remove('hidden');
+
+ const {data:profile,error} = await db.from('marketplace_profiles')
+  .select('seller_status').eq('user_id',user.id).maybeSingle();
+
+ if(error){
+  say('Login berhasil, tetapi profil belum dapat dibaca: '+error.message);
+  return;
+ }
+
+ const status = profile?.seller_status || 'not_seller';
+ const labels = {
+  not_seller:'Status: Belum menjadi penjual',
+  pending:'Status: Pengajuan penjual menunggu persetujuan',
+  approved:'Status: Penjual disetujui',
+  rejected:'Status: Pengajuan penjual ditolak'
+ };
+ $('sellerStatus').textContent = labels[status] || status;
+
+ if(status !== 'not_seller'){
+  $('applicationForm').classList.add('hidden');
+  const {data:app} = await db.from('marketplace_seller_applications')
+   .select('status').eq('user_id',user.id).maybeSingle();
+  $('applicationStatus').textContent = app
+   ? 'Pengajuan: '+app.status
+   : 'Status akun penjual: '+status;
+ }else{
+  $('applicationForm').classList.remove('hidden');
+  $('applicationStatus').textContent = '';
+ }
+ say('Berhasil login ke LUKI DIGITAL MARKETPLACE.');
+}
+
+$('applicationForm').onsubmit = async event => {
+ event.preventDefault();
+ if(!currentUser) return say('Silakan login dahulu.');
+ const payload = {
+  user_id:currentUser.id,
+  business_name:$('businessName').value.trim(),
+  description:$('businessDescription').value.trim(),
+  contact_email:$('contactEmail').value.trim() || currentUser.email,
+  status:'pending'
+ };
+ const {error} = await db.from('marketplace_seller_applications').insert(payload);
+ if(error) return say('Pengajuan gagal: '+error.message);
+ say('Pengajuan penjual berhasil dikirim. Menunggu pemeriksaan admin.');
+ $('applicationForm').classList.add('hidden');
+ $('applicationStatus').textContent = 'Pengajuan: pending';
+};
+
+async function loadProducts(){
+ const {data,error} = await db.from('marketplace_products')
+  .select('id,title,description,product_type,price,currency')
+  .eq('status','active').order('created_at',{ascending:false}).limit(50);
+ if(error){
+  $('products').textContent = 'Katalog belum dapat dimuat: '+error.message;
+  return;
+ }
+ $('products').replaceChildren();
+ if(!data.length){
+  $('products').textContent = 'Belum ada produk aktif. Produk akan tampil setelah penjual disetujui dan produk diterbitkan admin.';
+  return;
+ }
+ data.forEach(p=>{
+  const card = document.createElement('article');
+  card.className = 'product';
+  const title = document.createElement('h3');
+  title.textContent = p.title;
+  const desc = document.createElement('p');
+  desc.className = 'muted';
+  desc.textContent = p.description || 'Tidak ada deskripsi.';
+  const type = document.createElement('p');
+  type.className = 'muted';
+  type.textContent = p.product_type;
+  const price = document.createElement('p');
+  price.className = 'price';
+  price.textContent = new Intl.NumberFormat('id-ID',{
+   style:'currency',currency:p.currency || 'IDR'
+  }).format(p.price);
+  card.append(title,desc,type,price);
+  $('products').append(card);
+ });
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(session?.user) loadAccount(session.user);
+ else if(event==='SIGNED_OUT') showLoggedOut();
+});
+const {data:{session}} = await db.auth.getSession();
+if(session?.user) await loadAccount(session.user);
+else showLoggedOut();
+await loadProducts();
+</script>
 </body>
 </html>
