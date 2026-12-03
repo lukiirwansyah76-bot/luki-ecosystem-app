@@ -100,8 +100,13 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid #29231a}
   <h2>Keranjang Belanja <span id="cartCount" class="status">(0)</span></h2>
   <div id="cartItems" class="muted">Keranjang masih kosong.</div>
   <p class="total" id="cartTotal">Total: Rp0</p>
-  <button id="checkoutBtn" disabled>Checkout (segera hadir)</button>
-  <p class="muted">Keranjang tersimpan di perangkat ini. Checkout dan pembayaran belum diaktifkan.</p>
+  <button id="checkoutBtn">Buat Pesanan</button>
+  <p class="muted">Buat pesanan tanpa pembayaran. Pembayaran online belum diaktifkan.</p>
+ </section>
+ <section class="panel hidden" id="orderPanel">
+  <h2>Pesanan Saya</h2>
+  <p class="muted">Pantau pesanan yang kamu buat. Pembayaran belum diaktifkan.</p>
+  <div id="buyerOrders">Memuat pesanan...</div>
  </section>
 </main>
 <footer>© 2026 LUKI DIGITAL VISION</footer>
@@ -154,7 +159,20 @@ $('loginBtn').onclick = async () => {
 };
 
 $('closeDetailBtn').onclick = () => $('detailPanel').classList.add('hidden');
-$('checkoutBtn').onclick = () => say('Checkout belum dibuka. Sistem pesanan dan pembayaran sedang disiapkan.');
+$('checkoutBtn').onclick = async () => {
+ if(!currentUser) return say('Login dahulu sebelum membuat pesanan.');
+ if(!cart.length) return say('Keranjang masih kosong.');
+ const button=$('checkoutBtn');
+ button.disabled=true;
+ const items=cart.map(x=>({product_id:x.id,quantity:Number(x.quantity)||1}));
+ const {data,error}=await db.rpc('marketplace_create_orders',{p_items:items});
+ button.disabled=false;
+ if(error) return say('Pesanan gagal dibuat: '+error.message);
+ cart=[];
+ saveCart();
+ say('Pesanan berhasil dibuat. ID checkout: '+data+'. Pembayaran belum diaktifkan.');
+ await loadBuyerOrders();
+};
 
 $('logoutBtn').onclick = async () => {
  await db.auth.signOut();
@@ -167,6 +185,7 @@ function showLoggedOut(){
  $('authPanel').classList.remove('hidden');
  $('accountPanel').classList.add('hidden');
  $('applicationPanel').classList.add('hidden');
+ $('orderPanel').classList.add('hidden');
 }
 
 async function loadAccount(user){
@@ -175,6 +194,8 @@ async function loadAccount(user){
  $('accountPanel').classList.remove('hidden');
  $('userEmail').textContent = user.email || '';
  $('applicationPanel').classList.remove('hidden');
+ $('orderPanel').classList.remove('hidden');
+ await loadBuyerOrders();
 
  const {data:profile,error} = await db.from('marketplace_profiles')
   .select('seller_status').eq('user_id',user.id).maybeSingle();
@@ -324,6 +345,29 @@ function showProductDetail(product){
  root.append(title,desc,category,price,add);
  $('detailPanel').classList.remove('hidden');
  $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function loadBuyerOrders(){
+ const box=$('buyerOrders');
+ if(!currentUser || !box) return;
+ box.textContent='Memuat pesanan...';
+ const {data,error}=await db.from('marketplace_order_records')
+  .select('id,checkout_id,product_title,product_type,quantity,total_amount,currency,status,created_at')
+  .eq('buyer_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
+ if(error){box.textContent='Pesanan belum dapat dimuat: '+error.message;return}
+ box.replaceChildren();
+ if(!data?.length){box.textContent='Belum ada pesanan.';return}
+ data.forEach(o=>{
+  const card=document.createElement('article');card.className='product';
+  const title=document.createElement('h3');title.textContent=o.product_title;
+  const info=document.createElement('p');info.className='muted';
+  info.textContent='Jumlah: '+o.quantity+' • '+new Date(o.created_at).toLocaleString('id-ID');
+  const amount=document.createElement('p');amount.className='price';
+  amount.textContent=money(o.total_amount,o.currency);
+  const status=document.createElement('p');status.className='status';
+  status.textContent='Status: '+o.status+' • Pembayaran: belum diaktifkan';
+  card.append(title,info,amount,status);box.append(card);
+ });
 }
 
 async function loadProducts(){

@@ -55,8 +55,9 @@ textarea{min-height:90px}button{padding:11px 15px;margin:5px 4px 5px 0;border:0;
 </form>
 </section>
 <section class="panel"><h2>Produk Saya</h2><div id="myProducts" class="grid">Memuat...</div></section>
-<section class="panel"><h2>Pesanan</h2>
-<p class="muted">Fitur pesanan dan pembayaran akan diaktifkan setelah alur checkout dan pembayaran aman diuji.</p></section>
+<section class="panel"><h2>Pesanan Masuk</h2>
+<p class="muted">Kelola pesanan pembeli. Pembayaran online belum diaktifkan.</p>
+<div id="sellerOrders">Memuat pesanan...</div></section>
 </div>
 </main>
 <script type="module">
@@ -78,8 +79,50 @@ async function enter(u){
  }
  $('sellerState').textContent='Status penjual: APPROVED';
  $('productFormPanel').classList.remove('hidden');
- say('Selamat datang di dashboard toko.');await loadProducts();
+ say('Selamat datang di dashboard toko.');await loadProducts();await loadOrders();
 }
+async function loadOrders(){
+ const box=$('sellerOrders');
+ if(!user || !box) return;
+ box.textContent='Memuat pesanan...';
+ const {data,error}=await db.from('marketplace_order_records')
+  .select('id,product_title,quantity,total_amount,currency,status,created_at')
+  .eq('seller_id',user.id).order('created_at',{ascending:false}).limit(50);
+ if(error){box.textContent='Pesanan belum dapat dimuat: '+error.message;return}
+ box.replaceChildren();
+ if(!data?.length){box.textContent='Belum ada pesanan masuk.';return}
+ data.forEach(o=>{
+  const card=document.createElement('article');card.className='product';
+  const title=document.createElement('h3');title.textContent=o.product_title;
+  const detail=document.createElement('p');detail.className='muted';
+  detail.textContent='Jumlah: '+o.quantity+' • '+new Date(o.created_at).toLocaleString('id-ID');
+  const total=document.createElement('p');total.className='price';
+  total.textContent=new Intl.NumberFormat('id-ID',{style:'currency',currency:o.currency||'IDR'}).format(o.total_amount||0);
+  const status=document.createElement('p');status.className='tag';
+  status.textContent='Status: '+o.status+' • Pembayaran: belum diaktifkan';
+  card.append(title,detail,total,status);
+  const actions=document.createElement('div');
+  const options={
+   pending:[['Terima Pesanan','accepted'],['Batalkan','cancelled']],
+   accepted:[['Mulai Diproses','processing'],['Batalkan','cancelled']],
+   processing:[['Tandai Selesai','completed'],['Batalkan','cancelled']]
+  }[o.status]||[];
+  options.forEach(([label,next])=>{
+   const btn=document.createElement('button');btn.textContent=label;
+   if(next==='cancelled')btn.className='secondary';
+   btn.onclick=async()=>{
+    btn.disabled=true;
+    const {data,error}=await db.rpc('marketplace_seller_update_order_status',{p_order_id:o.id,p_decision:next});
+    if(error){say('Gagal memperbarui pesanan: '+error.message);btn.disabled=false;return}
+    say(data||'Status pesanan diperbarui.');
+    await loadOrders();
+   };
+   actions.append(btn);
+  });
+  card.append(actions);box.append(card);
+ });
+}
+
 async function loadProducts(){
  $('myProducts').textContent='Memuat produk...';
  const {data,error}=await db.from('marketplace_products')
