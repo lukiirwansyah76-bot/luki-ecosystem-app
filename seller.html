@@ -83,7 +83,7 @@ async function enter(u){
 async function loadProducts(){
  $('myProducts').textContent='Memuat produk...';
  const {data,error}=await db.from('marketplace_products')
- .select('id,title,description,product_type,price,currency,status').eq('user_id',user.id);
+ .select('id,title,description,product_type,price,currency,status').eq('seller_id',user.id);
  if(error){$('myProducts').textContent='Produk belum dapat dimuat: '+error.message;return}
  $('myProducts').replaceChildren();
  if(!data?.length){$('myProducts').textContent='Belum ada produk. Tambahkan produk pertamamu.';return}
@@ -107,7 +107,7 @@ $('productForm').onsubmit=async e=>{
  const price=Number($('price').value);
  if(!Number.isFinite(price)||price<0)return say('Harga tidak valid.');
  $('saveBtn').disabled=true;
- const payload={user_id:user.id,title:$('title').value.trim(),description:$('description').value.trim(),product_type:$('type').value,price,currency:'IDR',status:'pending'};
+ const payload={seller_id:user.id,title:$('title').value.trim(),description:$('description').value.trim(),product_type:$('type').value,price,currency:'IDR',status:'pending'};
  const {error}=await db.from('marketplace_products').insert(payload);
  $('saveBtn').disabled=false;
  if(error){say('Produk gagal dikirim: '+error.message);return}
