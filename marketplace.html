@@ -1,427 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
 <title>LUKI DIGITAL MARKETPLACE</title>
 <style>
-:root{--gold:#d9b66b;--bg:#090909;--panel:#171717}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
-header{padding:18px 5%;border-bottom:1px solid #403522;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{color:var(--gold);font-weight:bold}
-a{color:var(--gold)}
-main{max-width:850px;margin:auto;padding:25px 16px 60px}
-.hero{text-align:center;padding:35px 10px}
-h1,h2,h3{color:var(--gold)}
-.hero h1{font-size:clamp(30px,7vw,48px)}
-.hero p,.muted{color:#aaa;line-height:1.7}
-.panel{background:var(--panel);border:1px solid #493b23;border-radius:15px;padding:20px;margin:18px 0}
-input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #55472f;background:#090909;color:white}
-textarea{min-height:90px}
-button{background:var(--gold);color:#090909;border:0;padding:12px 17px;border-radius:8px;font-weight:bold;margin:4px;cursor:pointer}
-button.secondary{background:#29241a;color:var(--gold);border:1px solid #725c32}
-button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.product{background:#111;border:1px solid #403522;border-radius:12px;padding:16px}
-.price{color:var(--gold);font-weight:bold}
-.hidden{display:none!important}
-.status{color:var(--gold);font-size:14px}
-#message{padding:12px;border-radius:8px;background:#201c13;color:#f0d99e;white-space:pre-wrap}
-footer{text-align:center;color:#777;padding:25px;border-top:1px solid #29231a}
-.cart-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #403522}
-.cart-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.cart-actions button{padding:7px 10px}
-.total{font-size:20px;color:var(--gold);font-weight:bold}
+body{margin:0;background:#090909;color:#f7f4ed;font-family:system-ui,Arial}
+header,main,footer{max-width:950px;margin:auto;padding:22px}
+header{border-bottom:1px solid #443720}
+a{color:#d9b66b}
+.brand{font-weight:900;text-decoration:none;letter-spacing:1px}
+.hero{text-align:center;padding:65px 15px 35px}
+h1,h2,b{color:#d9b66b}
+h1{font-size:clamp(32px,7vw,55px)}
+p{color:#c2bdb2;line-height:1.8}
+.notice,.item{background:#15130f;border:1px solid #443720;border-radius:15px;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:25px 0}
+.item p{font-size:14px}
+.actions{text-align:center;margin:35px 0}
+.btn{display:inline-block;padding:12px 18px;border:1px solid #80683a;border-radius:10px;text-decoration:none;margin:5px}
+.primary{background:#d9b66b;color:#17120a;font-weight:bold}
+footer{text-align:center;border-top:1px solid #443720;font-size:12px}
 </style>
 </head>
 <body>
-<header>
- <div class="logo">◈ LUKI DIGITAL MARKETPLACE</div>
- <a href="./">← Ekosistem</a>
-</header>
+<header><a class="brand" href="./">◈ LUKI DIGITAL VISION</a></header>
 <main>
- <section class="hero">
-  <div class="muted">AI • WEB3 • INNOVATION</div>
-  <h1>Temukan. Jual. Berkembang.</h1>
-  <p>Marketplace multi-penjual untuk produk digital, produk fisik, jasa, dan kursus.</p>
- </section>
-
- <div id="message">Menghubungkan ke Marketplace...</div>
-
- <section class="panel" id="authPanel">
-  <h2>Akun Marketplace</h2>
-  <label>Email</label>
-  <input id="email" type="email" autocomplete="email" placeholder="Email kamu">
-  <label>Password</label>
-  <input id="password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
-  <div>
-   <button id="loginBtn">Login</button>
-   <button id="signupBtn" class="secondary">Daftar Akun</button>
-  </div>
-  <p class="muted">Jika pendaftaran meminta verifikasi email, buka email kamu lalu verifikasi sebelum login.</p>
- </section>
-
- <section class="panel hidden" id="accountPanel">
-  <h2>Akun Saya</h2>
-  <p id="userEmail" class="muted"></p>
-  <p id="sellerStatus" class="status"></p>
-  <a id="sellerDashboardLink" class="hidden" href="./seller.html"><button>Dashboard Toko ↗</button></a>
-  <button id="logoutBtn" class="secondary">Logout</button>
- </section>
-
- <section class="panel hidden" id="applicationPanel">
-  <h2>Daftar Menjadi Penjual</h2>
-  <p class="muted">Ajukan toko kamu. Penjual harus mendapat persetujuan admin sebelum dapat menerbitkan produk.</p>
-  <form id="applicationForm">
-   <label>Nama toko / bisnis</label>
-   <input id="businessName" required maxlength="100" placeholder="Nama toko kamu">
-   <label>Deskripsi toko</label>
-   <textarea id="businessDescription" maxlength="1000" placeholder="Ceritakan produk atau layanan yang akan dijual"></textarea>
-   <label>Email kontak</label>
-   <input id="contactEmail" type="email" placeholder="Email untuk dihubungi">
-   <button type="submit">Kirim Pengajuan Penjual</button>
-  </form>
-  <p id="applicationStatus" class="status"></p>
- </section>
-
- <section class="panel">
-  <h2>Katalog Produk</h2>
-  <p class="muted">Produk yang telah disetujui dan berstatus aktif akan muncul di sini.</p>
-  <div id="products" class="grid">Memuat katalog...</div>
- </section>
- <section class="panel hidden" id="detailPanel">
-  <h2>Detail Produk</h2>
-  <div id="productDetail"></div>
-  <button class="secondary" id="closeDetailBtn">Tutup Detail</button>
- </section>
- <section class="panel" id="cartPanel">
-  <h2>Keranjang Belanja <span id="cartCount" class="status">(0)</span></h2>
-  <div id="cartItems" class="muted">Keranjang masih kosong.</div>
-  <p class="total" id="cartTotal">Total: Rp0</p>
-  <button id="checkoutBtn">Buat Pesanan</button>
-  <p class="muted">Buat pesanan tanpa pembayaran. Pembayaran online belum diaktifkan.</p>
- </section>
- <section class="panel hidden" id="orderPanel">
-  <h2>Pesanan Saya</h2>
-  <p class="muted">Pantau pesanan yang kamu buat. Pembayaran belum diaktifkan.</p>
-  <div id="buyerOrders">Memuat pesanan...</div>
- </section>
+<section class="hero">
+<div>ONE ECOSYSTEM • MANY POSSIBILITIES</div>
+<h1>LUKI DIGITAL<br>MARKETPLACE</h1>
+<p>Marketplace multi-penjual untuk produk digital, produk fisik, jasa, dan kursus dalam ekosistem LUKI DIGITAL VISION.</p>
+</section>
+<section class="notice">
+<h2>Preview Marketplace</h2>
+<p>Ini adalah pratinjau konsep marketplace. Pendaftaran penjual, transaksi, pembayaran terpusat, komisi, dan pencairan belum aktif di halaman ini. Fitur tersebut akan diaktifkan bertahap setelah sistem siap.</p>
+</section>
+<section class="grid">
+<div class="item">📦<h2>Produk Digital</h2><p>E-book, template, dan aset kreatif.</p></div>
+<div class="item">🛒<h2>Produk Fisik</h2><p>Barang dan kebutuhan dari penjual.</p></div>
+<div class="item">🧰<h2>Jasa</h2><p>Layanan profesional dan kreatif.</p></div>
+<div class="item">🎓<h2>Kursus</h2><p>Kelas dan materi pembelajaran.</p></div>
+</section>
+<div class="actions">
+<a class="btn primary" href="https://lynk.id/lukiirwankk">Lihat Produk Digital</a>
+<a class="btn" href="./">Kembali ke Ekosistem</a>
+</div>
 </main>
-<footer>© 2026 LUKI DIGITAL VISION</footer>
-
-<script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
-const SUPABASE_URL = 'https://gtedobyfhytzjmsqmnpi.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_6YRDYNz-_jgPrltSAJxBXQ_ue0VDoJi';
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-const $ = id => document.getElementById(id);
-const say = text => $('message').textContent = text;
-let currentUser = null;
-let cart = [];
-try {
- cart = JSON.parse(localStorage.getItem('luki_marketplace_cart') || '[]');
- if(!Array.isArray(cart)) cart = [];
-} catch { cart = []; }
-
-const money = (amount,currency='IDR') =>
- new Intl.NumberFormat('id-ID',{style:'currency',currency}).format(Number(amount)||0);
-
-function saveCart(){
- localStorage.setItem('luki_marketplace_cart',JSON.stringify(cart));
- renderCart();
-}
-
-$('signupBtn').onclick = async () => {
- const email = $('email').value.trim();
- const password = $('password').value;
- if (!email || password.length < 6) return say('Isi email dan password minimal 6 karakter.');
- $('signupBtn').disabled = true;
- const {data,error} = await db.auth.signUp({
-  email,password,
-  options:{data:{full_name:email.split('@')[0]}}
- });
- $('signupBtn').disabled = false;
- if(error) return say('Pendaftaran gagal: '+error.message);
- if(data.session) await loadAccount(data.session.user);
- else say('Pendaftaran berhasil. Jika verifikasi email aktif, silakan verifikasi email dahulu, kemudian login.');
-};
-
-$('loginBtn').onclick = async () => {
- const email = $('email').value.trim();
- const password = $('password').value;
- const {data,error} = await db.auth.signInWithPassword({email,password});
- if(error) return say('Login gagal: '+error.message);
- await loadAccount(data.user);
-};
-
-$('closeDetailBtn').onclick = () => $('detailPanel').classList.add('hidden');
-$('checkoutBtn').onclick = async () => {
- if(!currentUser) return say('Login dahulu sebelum membuat pesanan.');
- if(!cart.length) return say('Keranjang masih kosong.');
- const button=$('checkoutBtn');
- button.disabled=true;
- const items=cart.map(x=>({product_id:x.id,quantity:Number(x.quantity)||1}));
- const {data,error}=await db.rpc('marketplace_create_orders',{p_items:items});
- button.disabled=false;
- if(error) return say('Pesanan gagal dibuat: '+error.message);
- cart=[];
- saveCart();
- say('Pesanan berhasil dibuat. ID checkout: '+data+'. Pembayaran belum diaktifkan.');
- await loadBuyerOrders();
-};
-
-$('logoutBtn').onclick = async () => {
- await db.auth.signOut();
- currentUser = null;
- showLoggedOut();
- say('Kamu sudah logout.');
-};
-
-function showLoggedOut(){
- $('authPanel').classList.remove('hidden');
- $('accountPanel').classList.add('hidden');
- $('applicationPanel').classList.add('hidden');
- $('orderPanel').classList.add('hidden');
-}
-
-async function loadAccount(user){
- currentUser = user;
- $('authPanel').classList.add('hidden');
- $('accountPanel').classList.remove('hidden');
- $('userEmail').textContent = user.email || '';
- $('applicationPanel').classList.remove('hidden');
- $('orderPanel').classList.remove('hidden');
- await loadBuyerOrders();
-
- const {data:profile,error} = await db.from('marketplace_profiles')
-  .select('seller_status').eq('user_id',user.id).maybeSingle();
-
- if(error){
-  say('Login berhasil, tetapi profil belum dapat dibaca: '+error.message);
-  return;
- }
-
- const status = profile?.seller_status || 'not_seller';
- const {data:app,error:appError} = await db.from('marketplace_seller_applications')
-  .select('status,business_name').eq('user_id',user.id).maybeSingle();
- if(appError){say('Status pengajuan belum dapat dimuat: '+appError.message);return}
- const effectiveStatus = app?.status || status;
- const labels = {
-  not_seller:'Status: Belum menjadi penjual',
-  pending:'Status: Pengajuan penjual menunggu persetujuan',
-  approved:'Status: Penjual disetujui',
-  rejected:'Status: Pengajuan penjual ditolak'
- };
- $('sellerStatus').textContent = labels[effectiveStatus] || effectiveStatus;
- $('sellerDashboardLink').classList.toggle('hidden', effectiveStatus !== 'approved');
- if(app){
-  $('applicationForm').classList.add('hidden');
-  $('applicationStatus').textContent = 'Pengajuan '+app.business_name+': '+app.status;
- }else if(status === 'not_seller'){
-  $('applicationForm').classList.remove('hidden');
-  $('applicationStatus').textContent = '';
- }else{
-  $('applicationForm').classList.add('hidden');
-  $('applicationStatus').textContent = 'Status akun penjual: '+status;
- }
- say('Berhasil login ke LUKI DIGITAL MARKETPLACE.');
-}
-
-$('applicationForm').onsubmit = async event => {
- event.preventDefault();
- if(!currentUser) return say('Silakan login dahulu.');
- const payload = {
-  user_id:currentUser.id,
-  business_name:$('businessName').value.trim(),
-  description:$('businessDescription').value.trim(),
-  contact_email:$('contactEmail').value.trim() || currentUser.email,
-  status:'pending'
- };
- const {error} = await db.from('marketplace_seller_applications').insert(payload);
- if(error) return say('Pengajuan gagal: '+error.message);
- say('Pengajuan penjual berhasil dikirim. Menunggu pemeriksaan admin.');
- $('applicationForm').classList.add('hidden');
- $('applicationStatus').textContent = 'Pengajuan: pending';
-};
-
-function addToCart(product){
- const found = cart.find(x => x.id === product.id);
- if(found) found.quantity += 1;
- else cart.push({
-  id:product.id,
-  title:product.title,
-  price:Number(product.price)||0,
-  currency:product.currency||'IDR',
-  quantity:1
- });
- saveCart();
- say('Produk ditambahkan ke keranjang.');
-}
-
-function renderCart(){
- $('cartItems').replaceChildren();
- const count = cart.reduce((n,x) => n + (Number(x.quantity)||0),0);
- $('cartCount').textContent = '('+count+')';
-
- if(!cart.length){
-  $('cartItems').textContent = 'Keranjang masih kosong.';
-  $('cartTotal').textContent = 'Total: Rp0';
-  return;
- }
-
- let total = 0;
- cart.forEach(item => {
-  total += item.price * item.quantity;
-  const row = document.createElement('div');
-  row.className = 'cart-row';
-
-  const info = document.createElement('div');
-  const name = document.createElement('strong');
-  name.textContent = item.title;
-  const sub = document.createElement('div');
-  sub.className = 'muted';
-  sub.textContent = money(item.price,item.currency) + ' × ' + item.quantity;
-  info.append(name,sub);
-
-  const actions = document.createElement('div');
-  actions.className = 'cart-actions';
-
-  const minus = document.createElement('button');
-  minus.className = 'secondary';
-  minus.textContent = '−';
-  minus.onclick = () => {
-   item.quantity--;
-   if(item.quantity <= 0) cart = cart.filter(x => x.id !== item.id);
-   saveCart();
-  };
-
-  const plus = document.createElement('button');
-  plus.className = 'secondary';
-  plus.textContent = '+';
-  plus.onclick = () => { item.quantity++; saveCart(); };
-
-  const remove = document.createElement('button');
-  remove.className = 'secondary';
-  remove.textContent = 'Hapus';
-  remove.onclick = () => {
-   cart = cart.filter(x => x.id !== item.id);
-   saveCart();
-  };
-
-  actions.append(minus,plus,remove);
-  row.append(info,actions);
-  $('cartItems').append(row);
- });
-
- $('cartTotal').textContent = 'Total: ' + money(total,cart[0]?.currency||'IDR');
-}
-
-function showProductDetail(product){
- const root = $('productDetail');
- root.replaceChildren();
-
- const title = document.createElement('h3');
- title.textContent = product.title;
-
- const desc = document.createElement('p');
- desc.className = 'muted';
- desc.textContent = product.description || 'Tidak ada deskripsi.';
-
- const category = document.createElement('p');
- category.textContent = 'Kategori: ' + product.product_type;
-
- const price = document.createElement('p');
- price.className = 'price';
- price.textContent = money(product.price,product.currency||'IDR');
-
- const add = document.createElement('button');
- add.textContent = 'Tambah ke Keranjang';
- add.onclick = () => addToCart(product);
-
- root.append(title,desc,category,price,add);
- $('detailPanel').classList.remove('hidden');
- $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-async function loadBuyerOrders(){
- const box=$('buyerOrders');
- if(!currentUser || !box) return;
- box.textContent='Memuat pesanan...';
- const {data,error}=await db.from('marketplace_order_records')
-  .select('id,checkout_id,product_title,product_type,quantity,total_amount,currency,status,created_at')
-  .eq('buyer_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
- if(error){box.textContent='Pesanan belum dapat dimuat: '+error.message;return}
- box.replaceChildren();
- if(!data?.length){box.textContent='Belum ada pesanan.';return}
- data.forEach(o=>{
-  const card=document.createElement('article');card.className='product';
-  const title=document.createElement('h3');title.textContent=o.product_title;
-  const info=document.createElement('p');info.className='muted';
-  info.textContent='Jumlah: '+o.quantity+' • '+new Date(o.created_at).toLocaleString('id-ID');
-  const amount=document.createElement('p');amount.className='price';
-  amount.textContent=money(o.total_amount,o.currency);
-  const status=document.createElement('p');status.className='status';
-  status.textContent='Status: '+o.status+' • Pembayaran: belum diaktifkan';
-  card.append(title,info,amount,status);box.append(card);
- });
-}
-
-async function loadProducts(){
- const {data,error} = await db.from('marketplace_products')
-  .select('id,title,description,product_type,price,currency')
-  .eq('status','active').order('created_at',{ascending:false}).limit(50);
- if(error){
-  $('products').textContent = 'Katalog belum dapat dimuat: '+error.message;
-  return;
- }
- $('products').replaceChildren();
- if(!data.length){
-  $('products').textContent = 'Belum ada produk aktif. Produk akan tampil setelah penjual disetujui dan produk diterbitkan admin.';
-  return;
- }
- data.forEach(p=>{
-  const card = document.createElement('article');
-  card.className = 'product';
-  const title = document.createElement('h3');
-  title.textContent = p.title;
-  const desc = document.createElement('p');
-  desc.className = 'muted';
-  desc.textContent = p.description || 'Tidak ada deskripsi.';
-  const type = document.createElement('p');
-  type.className = 'muted';
-  type.textContent = p.product_type;
-  const price = document.createElement('p');
-  price.className = 'price';
-  price.textContent = new Intl.NumberFormat('id-ID',{
-   style:'currency',currency:p.currency || 'IDR'
-  }).format(p.price);
-  const detail = document.createElement('button');
-  detail.className = 'secondary';
-  detail.textContent = 'Lihat Detail';
-  detail.onclick = () => showProductDetail(p);
-
-  const add = document.createElement('button');
-  add.textContent = 'Tambah ke Keranjang';
-  add.onclick = () => addToCart(p);
-
-  card.append(title,desc,type,price,detail,add);
-  $('products').append(card);
- });
-}
-
-db.auth.onAuthStateChange((event,session)=>{
- if(session?.user) loadAccount(session.user);
- else if(event==='SIGNED_OUT') showLoggedOut();
-});
-const {data:{session}} = await db.auth.getSession();
-if(session?.user) await loadAccount(session.user);
-else showLoggedOut();
-await loadProducts();
-renderCart();
-</script>
+<footer>© 2026 LUKI DIGITAL VISION · MARKETPLACE PREVIEW</footer>
 </body>
 </html>
