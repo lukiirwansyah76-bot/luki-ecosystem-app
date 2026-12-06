@@ -422,6 +422,13 @@ if(session?.user) await loadAccount(session.user);
 else showLoggedOut();
 await loadProducts();
 renderCart();
+
+if (
+  !currentUser &&
+  !$('products').textContent.startsWith('Katalog belum dapat dimuat')
+) {
+  say('Marketplace terhubung. Katalog berhasil dimuat.');
+}
 </script>
 </body>
 </html>
