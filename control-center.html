@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">\n<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">\n<meta http-equiv="Pragma" content="no-cache">\n<meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#090909">
+<link rel="manifest" href="./control-center.webmanifest">
+<link rel="icon" href="./control-center-icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LUKI VISION">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="Pusat kendali internal LUKI DIGITAL VISION untuk mengelola unit usaha, proyek, tugas, dan arus kas.">
 <title>Pusat Kendali — LUKI DIGITAL VISION</title>
 <style>
@@ -87,5 +92,15 @@ function exportData(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'a
 function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.units||!d.projects||!d.tasks||!d.finance)throw Error();data=d;persist();alert('Backup berhasil diimpor.')}catch(_){alert('File backup tidak valid.')}};r.readAsText(f)}
 function resetData(){if(confirm('Yakin reset semua data? Ekspor backup terlebih dahulu jika diperlukan.')){data=structuredClone(defaults);persist()}}
 today.textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});render();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", () => {
+  navigator.serviceWorker.register("./sw-control-center.js", {scope:"./"})
+   .then(() => console.info("LUKI Control Center PWA siap"))
+   .catch(err => console.warn("PWA service worker:", err));
+ });
+}
 </script>
 </body></html>
