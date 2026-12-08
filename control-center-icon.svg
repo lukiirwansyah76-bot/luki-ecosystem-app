@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#090909"/>
+<path d="M256 52 460 256 256 460 52 256Z" fill="none" stroke="#d8b45b" stroke-width="24"/>
+<path d="M256 126 386 256 256 386 126 256Z" fill="none" stroke="#d8b45b" stroke-width="12"/>
+<text x="256" y="278" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="#f5f1e8">LDV</text>
+</svg>
