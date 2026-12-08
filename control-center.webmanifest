@@ -1,0 +1,21 @@
+{
+  "id": "./control-center.html",
+  "name": "LUKI DIGITAL VISION — Pusat Kendali",
+  "short_name": "LUKI CONTROL",
+  "description": "Pusat kendali internal LUKI DIGITAL VISION.",
+  "start_url": "./control-center.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": [
+    {
+      "src": "./control-center-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
