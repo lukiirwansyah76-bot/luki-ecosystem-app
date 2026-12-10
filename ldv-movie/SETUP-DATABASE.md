@@ -22,17 +22,19 @@ values ('PASTE_AUTH_USER_UUID_HERE');
 Only a trusted owner should be added to `ldv_admins`. Never add an untrusted user.
 
 ## 4. Configure the website
-Copy `config.example.js` to `config.js` and fill in:
+Create a new file named `config.js` in the `ldv-movie/` folder by copying the contents of `config.example.js`, then fill in:
 - Project URL
 - anon/public key
 
-The anon key is designed for browser use with RLS enabled. Never use the Supabase service_role/secret key in any HTML or JavaScript file.
+Commit `config.js` to the same GitHub Pages folder so the website can load it. The anon key is designed for browser use with RLS enabled. Never use the Supabase service_role/secret key in any HTML or JavaScript file. Keep the project URL and anon key from the dedicated LDV Movie project.
 
 ## 5. Open admin
 Visit `admin.html`, sign in with the owner account. The panel checks the admin allowlist before showing submissions or allowing catalog management.
 
 ## Important limitations
-- The current public submission page still prepares an email; it is not yet wired to insert submissions into Supabase. The database and admin review workflow are ready for that next integration step.
+- The public submission page now inserts directly into `film_submissions` when `config.js` is configured. Until then, it falls back to an email draft.
+- The homepage reads published, rights-verified rows from `films`. Admin can add films with an approved player URL; the homepage opens file playback or an embed/external URL according to the selected player type.
+- The private storage bucket is created, but direct upload and signed playback are not yet connected to the admin UI. For now, use a player URL that the rights-holder has authorized.
 - Do not publish a film until the license/permission is verified for the exact use, territory, term, and monetization model.
 - The bucket is private. A public player or signed-playback flow needs a separate implementation; do not make copyrighted files public by default.
 - The SQL creates the private bucket with a 2 GiB per-file cap. Confirm your Supabase plan's storage limits and costs before uploading video.
