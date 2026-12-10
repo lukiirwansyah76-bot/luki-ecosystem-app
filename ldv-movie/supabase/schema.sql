@@ -58,12 +58,23 @@ alter table public.ldv_admins enable row level security;
 alter table public.film_submissions enable row level security;
 alter table public.films enable row level security;
 
+-- SECURITY DEFINER avoids recursive RLS when checking the admin allowlist.
+create or replace function public.is_ldv_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select public.is_ldv_admin();
+$;
+revoke all on function public.is_ldv_admin() from public;
+grant execute on function public.is_ldv_admin() to authenticated;
+
 -- Admin membership is never self-assignable from the browser.
 drop policy if exists "Admins can read admin roster" on public.ldv_admins;
 create policy "Admins can read admin roster" on public.ldv_admins
-for select to authenticated using (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
-);
+for select to authenticated using (public.is_ldv_admin());
 
 drop policy if exists "Anyone can submit a film for review" on public.film_submissions;
 create policy "Anyone can submit a film for review" on public.film_submissions
@@ -74,15 +85,15 @@ for insert to anon, authenticated with check (
 drop policy if exists "Admins can read submissions" on public.film_submissions;
 create policy "Admins can read submissions" on public.film_submissions
 for select to authenticated using (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
+  public.is_ldv_admin()
 );
 
 drop policy if exists "Admins can review submissions" on public.film_submissions;
 create policy "Admins can review submissions" on public.film_submissions
 for update to authenticated using (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
+  public.is_ldv_admin()
 ) with check (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
+  public.is_ldv_admin()
 );
 
 drop policy if exists "Published films are public" on public.films;
@@ -92,9 +103,9 @@ for select to anon, authenticated using (is_published = true);
 drop policy if exists "Admins can manage all films" on public.films;
 create policy "Admins can manage all films" on public.films
 for all to authenticated using (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
+  public.is_ldv_admin()
 ) with check (
-  exists (select 1 from public.ldv_admins a where a.user_id = auth.uid())
+  public.is_ldv_admin()
 );
 
 -- Optional private storage bucket for licensed video files.
