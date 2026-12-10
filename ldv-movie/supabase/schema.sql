@@ -22,6 +22,9 @@ create table if not exists public.film_submissions (
   rights_status text not null,
   license_type text not null,
   proof_url text,
+  rights_statement text,
+  rights_statement_accepted boolean not null default false,
+  rights_statement_accepted_at timestamptz,
   ownership_confirmed boolean not null default false,
   permission_confirmed boolean not null default false,
   contact_confirmed boolean not null default false,
@@ -97,6 +100,9 @@ drop policy if exists "Anyone can submit a film for review" on public.film_submi
 create policy "Anyone can submit a film for review" on public.film_submissions
 for insert to anon, authenticated with check (
   ownership_confirmed = true and permission_confirmed = true and contact_confirmed = true
+  and rights_statement_accepted = true
+  and rights_statement is not null
+  and char_length(btrim(rights_statement)) >= 80
 );
 
 drop policy if exists "Admins can read submissions" on public.film_submissions;
