@@ -25,7 +25,7 @@ create table if not exists public.film_submissions (
   ownership_confirmed boolean not null default false,
   permission_confirmed boolean not null default false,
   contact_confirmed boolean not null default false,
-  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  status text not null default 'pending' check (status in ('pending','in_review','approved','rejected')),
   admin_note text,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
