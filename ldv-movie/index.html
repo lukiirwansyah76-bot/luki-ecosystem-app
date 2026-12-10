@@ -65,6 +65,7 @@ header{position:sticky;top:0;z-index:10;background:#08090deF;backdrop-filter:blu
 <section class="section wrap" id="about"><div class="source"><strong>Tentang LDV Movie</strong><p>LDV Movie adalah proyek platform penemuan dan streaming film yang sedang dibangun. Tahap awal berfokus pada katalog, kurasi, klasifikasi usia, dan kerja sama dengan pemilik konten. Pemutaran langsung, akun pengguna, dan panel pengelola akan ditambahkan setelah sumber video serta infrastruktur penyimpanan siap.</p><p style="margin:0">Untuk kerja sama kreator dan pemilik hak film: <a href="mailto:Webvision103@gmail.com">Webvision103@gmail.com</a></p><p style="margin:12px 0 0"><a class="btn" href="./ajukan-karya.html">Ajukan film / karya ↗</a></p></div></section>
 </main>
 <footer>© 2026 LDV MOVIE · YOUR WORLD OF ENTERTAINMENT<br>Semua konten mengikuti hak cipta, lisensi, dan klasifikasi usia yang berlaku.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script>
 <script>
 const cards=[...document.querySelectorAll(".tile")],chips=[...document.querySelectorAll(".chip")],search=document.getElementById("search");let active="Semua";
 const liveGrid=document.getElementById("liveGrid");
@@ -112,5 +113,5 @@ document.getElementById("menuBtn").addEventListener("click",()=>document.getElem
 document.querySelectorAll(".navlinks a").forEach(a=>a.addEventListener("click",()=>document.getElementById("navlinks").classList.remove("open")));
 loadLiveFilms();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script>
+</script>
 </body></html>
