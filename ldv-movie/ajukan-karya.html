@@ -54,15 +54,36 @@
 </form>
 </main>
 <footer>© 2026 LDV MOVIE · Pengajuan ditinjau satu per satu.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script>
 <script>
-document.getElementById("submission").addEventListener("submit",function(e){
+const dbReady=!!(window.supabase&&window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_"));
+const db=dbReady?window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey):null;
+document.getElementById("submission").addEventListener("submit",async function(e){
  e.preventDefault();if(!this.reportValidity())return;
- const d=new FormData(this);const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof"];
+ const d=new FormData(this);
+ const statusEl=document.getElementById("status");
+ const payload={
+  creator_name:String(d.get("creator")).trim(),email:String(d.get("email")).trim(),
+  title:String(d.get("title")).trim(),category:String(d.get("category")),
+  age_rating:String(d.get("age")),synopsis:String(d.get("synopsis")).trim(),
+  video_url:String(d.get("video")).trim(),poster_url:String(d.get("poster")||"").trim()||null,
+  rights_status:String(d.get("rights")),license_type:String(d.get("license")),
+  proof_url:String(d.get("proof")||"").trim()||null,
+  ownership_confirmed:d.has("ownership"),permission_confirmed:d.has("permission"),contact_confirmed:d.has("contact")
+ };
+ if(db){
+  statusEl.textContent="Mengirim pengajuan ke LDV Movie...";
+  const {error}=await db.from("film_submissions").insert(payload);
+  if(error){statusEl.textContent="Pengajuan belum tersimpan: "+error.message+". Kamu bisa mencoba lagi atau mengirim lewat email.";return}
+  statusEl.textContent="Pengajuan berhasil diterima dan masuk antrean pemeriksaan. Film belum tayang sampai hak dan lisensinya diverifikasi.";
+  this.reset();return;
+ }
+ const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof"];
  const lines=fields.map(k=>k.toUpperCase()+": "+(d.get(k)||"-"));
  lines.push("PERNYATAAN: Seluruh kotak persetujuan telah dicentang.");
  const subject=encodeURIComponent("Pengajuan Karya LDV Movie - "+d.get("title"));
  const body=encodeURIComponent("Halo tim LDV Movie,\n\nSaya ingin mengajukan karya berikut untuk ditinjau:\n\n"+lines.join("\n")+"\n\nSaya memahami bahwa penayangan menunggu verifikasi hak dan persetujuan terpisah.");
- document.getElementById("status").textContent="Membuka aplikasi email. Periksa ringkasan dan tekan Kirim untuk menyampaikan pengajuan.";
+ statusEl.textContent="Backend belum dikonfigurasi. Membuka aplikasi email sebagai jalur alternatif.";
  window.location.href="mailto:Webvision103@gmail.com?subject="+subject+"&body="+body;
 });
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
