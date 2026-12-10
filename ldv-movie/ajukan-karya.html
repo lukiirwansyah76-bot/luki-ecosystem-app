@@ -44,11 +44,14 @@
 </div>
 <label for="proof">Tautan bukti izin, lisensi, atau dokumen hak (opsional saat pengajuan)</label><input id="proof" name="proof" type="url" placeholder="https://...">
 <p class="hint">Bukti dapat diminta sebelum keputusan akhir. Untuk lisensi Creative Commons, pastikan jenis lisensinya mengizinkan cara penggunaan yang diajukan, termasuk monetisasi bila direncanakan.</p>
+<label for="rights_statement">Pernyataan tertulis pemberian hak tayang *</label><textarea id="rights_statement" name="rights_statement" required minlength="80" maxlength="4000" placeholder="Saya, [nama pemegang hak], menyatakan sebagai pemilik sah atau pihak yang diberi kuasa atas karya berjudul [judul film]. Dengan ini saya memberikan izin kepada LDV Movie untuk menayangkan karya tersebut melalui platform LDV Movie secara non-eksklusif, untuk wilayah [wilayah], selama [masa berlaku]. Izin ini mencakup [ruang lingkup penayangan dan monetisasi jika diizinkan]. Hak cipta tetap milik pemegang hak dan izin ini tidak memindahkan kepemilikan karya."></textarea>
+<p class="hint">Tuliskan nama pemegang hak, dasar kewenangan, judul karya, cakupan/wilayah penayangan, masa berlaku, dan apakah monetisasi diizinkan. Jika kamu mewakili pemilik, pastikan kuasa tertulis mencakup izin tersebut.</p>
 <h2>3. Pernyataan pengajuan</h2>
+<label class="check"><input type="checkbox" name="rights_statement_accepted" required><span>Saya menyetujui dan mengesahkan pernyataan tertulis pemberian hak tayang di atas. Saya memahami bahwa LDV Movie tetap akan memeriksa bukti dan dapat menolak atau menunda publikasi.</span></label>
 <label class="check"><input type="checkbox" name="ownership" required><span>Saya menyatakan bahwa informasi yang diberikan benar dan saya memiliki hak atau kewenangan untuk mengajukan karya ini.</span></label>
 <label class="check"><input type="checkbox" name="permission" required><span>Saya memahami bahwa LDV Movie belum mendapat hak tayang hanya karena menerima tautan ini, dan karya tidak akan dipublikasikan sebelum izin serta lisensinya diverifikasi.</span></label>
 <label class="check"><input type="checkbox" name="contact" required><span>Saya bersedia dihubungi untuk verifikasi identitas, hak cipta, klasifikasi usia, dan ketentuan penayangan.</span></label>
-<button type="submit">Daftar & kirim karya</button>
+<button id="submitBtn" type="submit">Daftar & kirim karya</button>
 <p class="status" id="status" role="status">Data akan dikirim langsung ke antrean review LDV Movie. Jika koneksi database tidak tersedia, aplikasi email akan dibuka sebagai jalur alternatif.</p>
 </div>
 </form>
@@ -71,6 +74,7 @@ document.getElementById("submission").addEventListener("submit",async function(e
   video_url:String(d.get("video")).trim(),poster_url:String(d.get("poster")||"").trim()||null,
   rights_status:String(d.get("rights")),license_type:String(d.get("license")),
   proof_url:String(d.get("proof")||"").trim()||null,
+  rights_statement:String(d.get("rights_statement")||"").trim(),rights_statement_accepted:d.has("rights_statement_accepted"),rights_statement_accepted_at:new Date().toISOString(),
   ownership_confirmed:d.has("ownership"),permission_confirmed:d.has("permission"),contact_confirmed:d.has("contact")
  };
  if(db){
@@ -88,7 +92,7 @@ document.getElementById("submission").addEventListener("submit",async function(e
   }finally{submitBtn.disabled=false;submitBtn.textContent="Daftar & kirim karya";}
   return;
  }
- const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof"];
+ const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof","rights_statement"];
  const lines=fields.map(k=>k.toUpperCase()+": "+(d.get(k)||"-"));
  lines.push("PERNYATAAN: Seluruh kotak persetujuan telah dicentang.");
  const subject=encodeURIComponent("Pengajuan Karya LDV Movie - "+d.get("title"));
