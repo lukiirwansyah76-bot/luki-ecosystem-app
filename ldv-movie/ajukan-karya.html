@@ -62,6 +62,8 @@ document.getElementById("submission").addEventListener("submit",async function(e
  e.preventDefault();if(!this.reportValidity())return;
  const d=new FormData(this);
  const statusEl=document.getElementById("status");
+ const submitBtn=document.getElementById("submitBtn");
+ if(submitBtn.disabled)return;
  const payload={
   creator_name:String(d.get("creator")).trim(),email:String(d.get("email")).trim(),
   title:String(d.get("title")).trim(),category:String(d.get("category")),
@@ -72,11 +74,19 @@ document.getElementById("submission").addEventListener("submit",async function(e
   ownership_confirmed:d.has("ownership"),permission_confirmed:d.has("permission"),contact_confirmed:d.has("contact")
  };
  if(db){
-  statusEl.textContent="Mengirim pengajuan ke LDV Movie...";
-  const {error}=await db.from("film_submissions").insert(payload);
-  if(error){statusEl.textContent="Pengajuan belum tersimpan: "+error.message+". Kamu bisa mencoba lagi atau mengirim lewat email.";return}
-  statusEl.textContent="Pengajuan berhasil diterima dan masuk antrean pemeriksaan. Film belum tayang sampai hak dan lisensinya diverifikasi.";
-  this.reset();return;
+  submitBtn.disabled=true;submitBtn.textContent="Mengirim...";
+  statusEl.textContent="Memeriksa tautan dan mengirim pengajuan ke LDV Movie...";
+  try{
+   const {error}=await db.from("film_submissions").insert(payload);
+   if(error){
+    const duplicate=String(error.message||"").includes("DUPLICATE_VIDEO_URL")||String(error.message||"").toLowerCase().includes("film_submissions_unique_primary_video");
+    statusEl.textContent=duplicate?"Video dengan tautan ini sudah pernah diajukan. Pengajuan duplikat ditolak otomatis. Periksa kembali daftar pengajuan kamu.":"Pengajuan belum tersimpan: "+error.message;
+    return;
+   }
+   statusEl.textContent="Pengajuan berhasil diterima dan masuk antrean pemeriksaan. Film belum tayang sampai hak dan lisensinya diverifikasi.";
+   this.reset();
+  }finally{submitBtn.disabled=false;submitBtn.textContent="Daftar & kirim karya";}
+  return;
  }
  const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof"];
  const lines=fields.map(k=>k.toUpperCase()+": "+(d.get(k)||"-"));
