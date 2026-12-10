@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08090d">
 <meta name="description" content="LDV Movie — platform penemuan film, animasi, dokumenter, dan karya kreator dengan sumber tayang legal.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>LDV Movie — Your World of Entertainment</title>
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#12151d;--panel2:#191d27;--gold:#d7b56d;--text:#f5f3ee;--muted:#a7a9b2;--line:#292e3a;--red:#ed5b62}
@@ -65,5 +67,6 @@ chips.forEach(b=>b.addEventListener("click",()=>{active=b.dataset.filter;chips.f
 document.querySelectorAll("[data-query]").forEach(b=>b.addEventListener("click",()=>{const q=encodeURIComponent(b.dataset.query);window.open("https://archive.org/search?query="+q,"_blank","noopener")}));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("navlinks").classList.toggle("open"));
 document.querySelectorAll(".navlinks a").forEach(a=>a.addEventListener("click",()=>document.getElementById("navlinks").classList.remove("open")));
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
 </script>
 </body></html>
