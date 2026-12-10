@@ -108,6 +108,32 @@ for all to authenticated using (
   public.is_ldv_admin()
 );
 
+-- Public bucket for promotional poster images only (never store film videos here).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('ldv-posters', 'ldv-posters', true, 5242880,
+        array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "Public can view LDV posters" on storage.objects;
+create policy "Public can view LDV posters" on storage.objects
+for select to anon, authenticated using (bucket_id = 'ldv-posters');
+
+drop policy if exists "LDV admins upload posters" on storage.objects;
+create policy "LDV admins upload posters" on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'ldv-posters' and public.is_ldv_admin()
+);
+drop policy if exists "LDV admins update posters" on storage.objects;
+create policy "LDV admins update posters" on storage.objects
+for update to authenticated using (
+  bucket_id = 'ldv-posters' and public.is_ldv_admin()
+) with check (bucket_id = 'ldv-posters' and public.is_ldv_admin());
+drop policy if exists "LDV admins delete posters" on storage.objects;
+create policy "LDV admins delete posters" on storage.objects
+for delete to authenticated using (
+  bucket_id = 'ldv-posters' and public.is_ldv_admin()
+);
+
 -- Optional private storage bucket for licensed video files.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('ldv-films', 'ldv-films', false, 2147483648,
