@@ -4,6 +4,7 @@
 - Film submissions with private review access.
 - Published film catalog table.
 - Admin allowlist controlled by Supabase Auth UUID.
+- Public poster-only bucket `ldv-posters` (JPG/PNG/WebP, 5 MB maximum; admin upload only).
 - Private storage bucket `ldv-films` for licensed video assets.
 - Admin dashboard at `admin.html`.
 
@@ -34,7 +35,8 @@ Visit `admin.html`, sign in with the owner account. The panel checks the admin a
 ## Important limitations
 - The public submission page now inserts directly into `film_submissions` when `config.js` is configured. Until then, it falls back to an email draft.
 - The homepage reads published, rights-verified rows from `films`. Admin can add films with an approved player URL; the homepage opens file playback or an embed/external URL according to the selected player type.
-- The private storage bucket is created, but direct upload and signed playback are not yet connected to the admin UI. For now, use a player URL that the rights-holder has authorized.
+- Admin can upload poster images directly to `ldv-posters`; the public image URL is saved with the film record.
+- Film playback still uses an authorized player URL (embed, file URL, or external link). The private `ldv-films` bucket is not yet wired to secure public playback; do not upload videos there expecting viewers to stream them.
 - Do not publish a film until the license/permission is verified for the exact use, territory, term, and monetization model.
 - The bucket is private. A public player or signed-playback flow needs a separate implementation; do not make copyrighted files public by default.
 - The SQL creates the private bucket with a 2 GiB per-file cap. Confirm your Supabase plan's storage limits and costs before uploading video.
