@@ -65,9 +65,9 @@ language sql
 stable
 security definer
 set search_path = public
-as $
-  select public.is_ldv_admin();
-$;
+as $func$
+  select exists (select 1 from public.ldv_admins a where a.user_id = auth.uid());
+$func$;
 revoke all on function public.is_ldv_admin() from public;
 grant execute on function public.is_ldv_admin() to authenticated;
 
