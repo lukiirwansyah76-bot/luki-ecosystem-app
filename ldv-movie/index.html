@@ -17,7 +17,7 @@ header{position:sticky;top:0;z-index:10;background:#08090deF;backdrop-filter:blu
 .search{width:min(100%,300px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:#fff;outline:none}.search:focus{border-color:var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tile{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:var(--panel);transition:.2s}.tile:hover{transform:translateY(-3px);border-color:#806a40}.poster{height:190px;display:flex;flex-direction:column;justify-content:space-between;padding:13px;background:linear-gradient(145deg,var(--c1),var(--c2));position:relative;overflow:hidden}.poster:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff22;border-radius:50%;right:-55px;bottom:-90px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}.poster .symbol{font-size:38px;z-index:1}.poster .poster-title{z-index:1;font-size:21px;line-height:1.05;font-weight:950;letter-spacing:-.5px;text-shadow:0 2px 10px #0008}.tag{font-size:10px;letter-spacing:1px;font-weight:800;color:#fff;background:#08090d99;padding:6px 8px;border-radius:6px;width:max-content;z-index:1}.tile-body{padding:13px}.tile-body h3{font-size:14px;margin:0 0 6px}.tile-body p{font-size:11px;color:var(--muted);line-height:1.55;margin:0 0 12px}.tile-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}.age{font-size:10px;color:#d8c18b;border:1px solid #5e4d30;border-radius:6px;padding:4px 6px}.smallbtn{border:0;background:transparent;color:var(--gold);font-weight:800;font-size:11px;cursor:pointer}
 .empty{display:none;text-align:center;color:var(--muted);padding:35px;border:1px dashed var(--line);border-radius:14px}.sources{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.source{padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.source strong{display:block;color:var(--gold);margin-bottom:7px}.source p{font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 12px}.source a{font-size:12px;color:#e5cb8e;font-weight:750}
-footer{margin-top:40px;border-top:1px solid var(--line);padding:25px 20px;color:#838792;text-align:center;font-size:11px;line-height:1.8}
+.player-modal{display:none;position:fixed;inset:0;z-index:50;background:#000e;padding:18px;align-items:center;justify-content:center}.player-modal.open{display:flex}.player-box{width:min(900px,100%);background:#10131b;border:1px solid var(--line);border-radius:14px;padding:14px}.player-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.player-stage{aspect-ratio:16/9;background:#000;border-radius:9px;overflow:hidden}.player-stage iframe,.player-stage video{width:100%;height:100%;border:0}.player-info{font-size:12px;color:var(--muted);line-height:1.6}.live-poster{height:190px;background:linear-gradient(145deg,#5b4729,#1c2638);display:flex;align-items:center;justify-content:center;font-size:56px}.live-poster img{width:100%;height:100%;object-fit:cover}.footer{margin-top:40px;border-top:1px solid var(--line);padding:25px 20px;color:#838792;text-align:center;font-size:11px;line-height:1.8}
 @media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.poster{height:170px}.navlinks{gap:12px}}
 @media(max-width:620px){.nav{padding:12px 15px}.menu{display:block;margin-left:auto}.navlinks{display:none;position:absolute;top:57px;left:0;right:0;padding:15px 20px;background:#0d0f15;border-bottom:1px solid var(--line);flex-direction:column}.navlinks.open{display:flex}.hero{min-height:360px;padding:55px 0 35px}.hero h1{letter-spacing:-1.5px}.section-head{align-items:stretch;flex-direction:column}.search{width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.poster{height:155px;padding:10px}.poster .poster-title{font-size:18px}.tile-body{padding:11px}.sources{grid-template-columns:1fr}}
 @media(max-width:360px){.grid{grid-template-columns:1fr}.poster{height:185px}}
@@ -51,6 +51,11 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding:25px 20px;color:
 <article class="tile" data-category="Animasi Keluarga" data-search="anime animasi pendek kreatif"><div class="poster" style="--c1:#8a4b78;--c2:#30375d"><span class="tag">ANIMASI</span><span class="symbol">✨</span><span class="poster-title">DUNIA<br>ANIMASI</span></div><div class="tile-body"><h3>Animasi & Anime</h3><p>Animasi orisinal, karya kreator, dan koleksi berlisensi.</p><div class="tile-foot"><span class="age">SESUAI LABEL</span><button class="smallbtn" data-query="animated short films creative commons">Cari koleksi ↗</button></div></div></article>
 </div><div class="empty" id="empty">Tidak ada kategori yang cocok. Coba kata kunci lain.</div>
 </section>
+<section class="section wrap" id="liveCatalog">
+<div class="section-head"><div><h2>Film tersedia di LDV Movie</h2><p>Karya yang sudah disetujui dan diterbitkan oleh pengelola.</p></div></div>
+<div class="grid" id="liveGrid"><div class="source"><strong>Katalog sedang disiapkan</strong><p>Film akan muncul di sini setelah database LDV Movie dihubungkan.</p></div></div>
+</section>
+<div id="playerModal" class="player-modal" aria-hidden="true"><div class="player-box"><div class="player-head"><strong id="playerTitle">Pemutar LDV Movie</strong><button id="closePlayer" class="btn">Tutup ✕</button></div><div id="playerStage" class="player-stage"></div><p id="playerInfo" class="player-info"></p></div></div>
 <section class="section wrap" id="sources"><div class="section-head"><div><h2>Sumber koleksi legal</h2><p>Tempat awal untuk menemukan film/video yang status penggunaannya perlu diperiksa satu per satu.</p></div></div>
 <div class="sources">
 <div class="source"><strong>Internet Archive</strong><p>Arsip film dan video. Periksa halaman item, lisensi, dan hak distribusi sebelum menayangkan ulang.</p><a href="https://archive.org/details/movies" target="_blank" rel="noopener">Jelajahi arsip ↗</a></div>
@@ -62,11 +67,50 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding:25px 20px;color:
 <footer>© 2026 LDV MOVIE · YOUR WORLD OF ENTERTAINMENT<br>Semua konten mengikuti hak cipta, lisensi, dan klasifikasi usia yang berlaku.</footer>
 <script>
 const cards=[...document.querySelectorAll(".tile")],chips=[...document.querySelectorAll(".chip")],search=document.getElementById("search");let active="Semua";
+const liveGrid=document.getElementById("liveGrid");
+function safeHttpUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:null}catch{return null}}
+function playFilm(f){
+ const url=safeHttpUrl(f.playback_url);if(!url){alert("Tautan pemutar tidak valid.");return}
+ document.getElementById("playerTitle").textContent=f.title;
+ const stage=document.getElementById("playerStage");stage.innerHTML="";
+ if(f.playback_type==="file"){const v=document.createElement("video");v.controls=true;v.playsInline=true;v.src=url;stage.appendChild(v)}
+ else if(f.playback_type==="external"){window.open(url,"_blank","noopener");return}
+ else {const frame=document.createElement("iframe");frame.src=url;frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";stage.appendChild(frame)}
+ document.getElementById("playerInfo").textContent=(f.age_rating||"")+(f.synopsis?" · "+f.synopsis:"");
+ const modal=document.getElementById("playerModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+}
+function closePlayer(){document.getElementById("playerStage").innerHTML="";document.getElementById("playerModal").classList.remove("open");document.getElementById("playerModal").setAttribute("aria-hidden","true")}
+document.getElementById("closePlayer").addEventListener("click",closePlayer);
+document.getElementById("playerModal").addEventListener("click",e=>{if(e.target.id==="playerModal")closePlayer()});
+async function loadLiveFilms(){
+ const configured=window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_");
+ if(!configured||!window.supabase){liveGrid.innerHTML='<div class="source"><strong>Database belum terhubung</strong><p>Setelah konfigurasi Supabase selesai, film yang sudah diterbitkan akan tampil otomatis di sini.</p></div>';return}
+ const client=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
+ const {data,error}=await client.from("films").select("id,title,category,age_rating,synopsis,poster_url,playback_url,playback_type").eq("is_published",true).eq("rights_verified",true).order("created_at",{ascending:false});
+ if(error){liveGrid.innerHTML='<div class="source"><strong>Katalog belum dapat dimuat</strong><p>'+String(error.message).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</p></div>';return}
+ if(!data||!data.length){liveGrid.innerHTML='<div class="source"><strong>Belum ada film terbit</strong><p>Film akan muncul setelah admin memverifikasi hak tayang dan menerbitkannya.</p></div>';return}
+ liveGrid.innerHTML="";
+ data.forEach(f=>{
+  const card=document.createElement("article");card.className="tile";
+  const poster=document.createElement("div");poster.className="live-poster";
+  const posterUrl=safeHttpUrl(f.poster_url||"");
+  if(posterUrl){const img=document.createElement("img");img.src=posterUrl;img.alt="Poster "+f.title;poster.appendChild(img)}else{poster.textContent="🎬"}
+  const body=document.createElement("div");body.className="tile-body";
+  const h=document.createElement("h3");h.textContent=f.title;
+  const p=document.createElement("p");p.textContent=f.synopsis||f.category;
+  const foot=document.createElement("div");foot.className="tile-foot";
+  const age=document.createElement("span");age.className="age";age.textContent=f.age_rating||"";
+  const btn=document.createElement("button");btn.className="smallbtn";btn.textContent="Tonton ▶";btn.addEventListener("click",()=>playFilm(f));
+  foot.append(age,btn);body.append(h,p,foot);card.append(poster,body);liveGrid.appendChild(card);
+ });
+}
+
 function apply(){const q=search.value.trim().toLowerCase();let shown=0;cards.forEach(c=>{const cat=c.dataset.category.split(" ");const okCat=active==="Semua"||cat.includes(active);const okQ=!q||(c.dataset.search+" "+c.innerText).toLowerCase().includes(q);c.style.display=okCat&&okQ?"":"none";if(okCat&&okQ)shown++});document.getElementById("empty").style.display=shown?"none":"block"}
 chips.forEach(b=>b.addEventListener("click",()=>{active=b.dataset.filter;chips.forEach(x=>x.classList.toggle("active",x===b));apply()}));search.addEventListener("input",apply);
 document.querySelectorAll("[data-query]").forEach(b=>b.addEventListener("click",()=>{const q=encodeURIComponent(b.dataset.query);window.open("https://archive.org/search?query="+q,"_blank","noopener")}));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("navlinks").classList.toggle("open"));
 document.querySelectorAll(".navlinks a").forEach(a=>a.addEventListener("click",()=>document.getElementById("navlinks").classList.remove("open")));
+loadLiveFilms();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
-</script>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script>
 </body></html>
