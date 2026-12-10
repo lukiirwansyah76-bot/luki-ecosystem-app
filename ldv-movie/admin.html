@@ -29,7 +29,7 @@ function safeUrl(v){try{const u=new URL(v);return ["https:","http:"].includes(u.
 async function init(){
  if(!window.LDV_CONFIG||!window.LDV_CONFIG.url||!window.LDV_CONFIG.anonKey){$("configNotice").classList.remove("hidden");return}
  $("configNotice").classList.add("hidden");sb=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
- const {data:{session}}=await sb.auth.getSession();if(session){user=session.user;await showDashboard()}else{$("loginPanel").classList.remove("hidden")}
+ const {data:{session}}=await sb.auth.getSession();if(new URLSearchParams(window.location.search).has("recovery")&&session){user=session.user;$("recoveryPanel").classList.remove("hidden")}else if(session){user=session.user;await showDashboard()}else{$("loginPanel").classList.remove("hidden")}
  sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){user=session?.user||null;$("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("recoveryPanel").classList.remove("hidden");return}if(session){user=session.user;showDashboard()}else{user=null;$("dashboard").classList.add("hidden");$("recoveryPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden")}});
 }
 async function showDashboard(){
