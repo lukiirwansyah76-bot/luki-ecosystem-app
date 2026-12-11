@@ -177,16 +177,18 @@ async function playFilm(f){
  saveWatchHistory(f);
  let url="";
  try{
-  if(String(f.playback_url||"").startsWith("ldv-storage://")){
-   const path=String(f.playback_url).slice("ldv-storage://".length);
-   if(!path||path.includes(".."))throw new Error("Lokasi video tidak valid.");
+  const rawPlayback=String(f.playback_url||"").trim();
+  if(rawPlayback.toLowerCase().startsWith("ldv-storage://")){
+   const path=rawPlayback.slice("ldv-storage://".length).trim();
+   if(!path||path.includes(".."))throw new Error("Lokasi video tidak valid pada data film.");
    if(!ldvAuthClient)throw new Error("Layanan pemutar belum siap. Muat ulang halaman.");
    const {data,error}=await ldvAuthClient.storage.from("ldv-films").createSignedUrl(path,3600);
    if(error)throw error;
-   url=data.signedUrl;
-  }else url=safeHttpUrl(f.playback_url);
+   url=data?.signedUrl||data?.signedURL||"";
+   if(!url)throw new Error("Supabase tidak mengembalikan tautan aman. Periksa lokasi file dan izin bucket ldv-films.");
+  }else url=safeHttpUrl(rawPlayback);
  }catch(error){alert("Video belum dapat diputar: "+(error.message||"gagal membuat tautan aman."));return}
- if(!url){alert("Tautan pemutar tidak valid.");return}
+ if(!url){alert("Alamat video pada data film bukan URL HTTP/HTTPS atau alamat penyimpanan LDV yang dikenali.");return}
  document.getElementById("playerTitle").textContent=f.title;
  const stage=document.getElementById("playerStage");stage.innerHTML="";
  if(f.playback_type==="file"){
