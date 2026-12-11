@@ -133,7 +133,16 @@ function playFilm(f){
  const url=safeHttpUrl(f.playback_url);if(!url){alert("Tautan pemutar tidak valid.");return}
  document.getElementById("playerTitle").textContent=f.title;
  const stage=document.getElementById("playerStage");stage.innerHTML="";
- if(f.playback_type==="file"){const v=document.createElement("video");v.controls=true;v.playsInline=true;v.src=url;stage.appendChild(v)}
+ if(f.playback_type==="file"){
+  const v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="metadata";v.src=url;
+  const saved=getWatchHistory().find(item=>String(item.id)===String(f.id));
+  if(Number(saved?.position)>10)v.addEventListener("loadedmetadata",()=>{try{v.currentTime=Math.min(Number(saved.position),Math.max(0,v.duration-2))}catch(e){}},{once:true});
+  let lastProgressSave=0;
+  v.addEventListener("timeupdate",()=>{if(v.currentTime-lastProgressSave>=10){lastProgressSave=v.currentTime;savePlaybackProgress(f,v.currentTime,v.duration)}});
+  v.addEventListener("pause",()=>savePlaybackProgress(f,v.currentTime,v.duration));
+  v.addEventListener("ended",()=>savePlaybackProgress(f,v.duration,v.duration));
+  stage.appendChild(v)
+ }
  else if(f.playback_type==="external"){window.open(url,"_blank","noopener");return}
  else {const frame=document.createElement("iframe");frame.src=url;frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";stage.appendChild(frame)}
  document.getElementById("playerInfo").textContent=(f.age_rating||"")+(f.synopsis?" · "+f.synopsis:"");
@@ -176,10 +185,23 @@ function currentViewerId(){return ldvAuthClient?.auth?.getSession?null:null}
 function getFavoriteIds(){try{const value=JSON.parse(localStorage.getItem("ldv_movie_favorites")||"[]");return Array.isArray(value)?value.map(String):[]}catch(e){return []}}
 function getWatchHistory(){try{const value=JSON.parse(localStorage.getItem("ldv_movie_history")||"[]");return Array.isArray(value)?value:[]}catch(e){return []}}
 function saveWatchHistory(f){try{const id=String(f.id);const item={id,title:f.title,category:f.category,age_rating:f.age_rating,poster_url:f.poster_url,synopsis:f.synopsis,watched_at:new Date().toISOString()};const history=getWatchHistory().filter(x=>String(x.id)!==id);history.unshift(item);localStorage.setItem("ldv_movie_history",JSON.stringify(history.slice(0,50)));if(typeof renderViewerProfile==="function")renderViewerProfile();if(typeof renderContinueWatching==="function")renderContinueWatching();ldvAuthClient?.auth.getUser().then(({data})=>{if(data.user)saveViewerLibraryItem("history",id,item,data.user.id)})}catch(e){}}
+function savePlaybackProgress(f,currentTime,duration){
+ try{
+  const id=String(f.id),history=getWatchHistory();
+  const index=history.findIndex(item=>String(item.id)===id);
+  const base=index>=0?history[index]:{id,title:f.title,category:f.category,age_rating:f.age_rating,poster_url:f.poster_url,synopsis:f.synopsis,watched_at:new Date().toISOString()};
+  const completed=Number.isFinite(duration)&&duration>0&&currentTime/duration>=0.95;
+  const updated={...base,position:completed?0:Math.max(0,Number(currentTime)||0),duration:Number.isFinite(duration)?duration:base.duration||0,watched_at:new Date().toISOString()};
+  const next=history.filter(item=>String(item.id)!==id);next.unshift(updated);
+  localStorage.setItem("ldv_movie_history",JSON.stringify(next.slice(0,50)));
+  if(typeof renderViewerProfile==="function")renderViewerProfile();
+  if(typeof renderContinueWatching==="function")renderContinueWatching();
+ }catch(e){}
+}
 function renderHighlightCards(targetId,items,label){
  const target=document.getElementById(targetId);if(!target)return;target.innerHTML="";
  if(!items.length){const empty=document.createElement("div");empty.className="source";empty.textContent="Belum ada film terbit. Film baru akan tampil otomatis setelah tersedia.";target.appendChild(empty);return}
- items.forEach(f=>{const card=document.createElement("article");card.className="tile";const poster=document.createElement("div");poster.className="live-poster";const url=safeHttpUrl(f.poster_url||"");if(url){const img=document.createElement("img");img.src=url;img.alt="Poster "+f.title;img.loading="lazy";poster.appendChild(img)}else poster.textContent="🎬";const body=document.createElement("div");body.className="tile-body";const h=document.createElement("h3");h.textContent=f.title;const p=document.createElement("p");p.textContent=f.synopsis||f.category||"Film LDV Movie";const foot=document.createElement("div");foot.className="tile-foot";const age=document.createElement("span");age.className="age";age.textContent=f.age_rating||"";const detailBtn=document.createElement("button");detailBtn.className="smallbtn";detailBtn.textContent="Detail";detailBtn.addEventListener("click",()=>openFilmDetails(f));const btn=document.createElement("button");btn.className="smallbtn";btn.textContent="Tonton ▶";btn.addEventListener("click",()=>playFilm(f));foot.append(age,btn);body.append(h,p,foot);card.append(poster,body);target.appendChild(card)});
+ items.forEach(f=>{const card=document.createElement("article");card.className="tile";const poster=document.createElement("div");poster.className="live-poster";const url=safeHttpUrl(f.poster_url||"");if(url){const img=document.createElement("img");img.src=url;img.alt="Poster "+f.title;img.loading="lazy";poster.appendChild(img)}else poster.textContent="🎬";const body=document.createElement("div");body.className="tile-body";const h=document.createElement("h3");h.textContent=f.title;const p=document.createElement("p");p.textContent=f.synopsis||f.category||"Film LDV Movie";const foot=document.createElement("div");foot.className="tile-foot";const age=document.createElement("span");age.className="age";age.textContent=f.age_rating||"";const detailBtn=document.createElement("button");detailBtn.className="smallbtn";detailBtn.textContent="Detail";detailBtn.addEventListener("click",()=>openFilmDetails(f));const btn=document.createElement("button");btn.className="smallbtn";const historyItem=getWatchHistory().find(item=>String(item.id)===String(f.id));const resume=targetId==="continueGrid"&&Number(historyItem?.position)>10;btn.textContent=resume?"Lanjutkan ▶":"Tonton ▶";btn.addEventListener("click",()=>playFilm(f));foot.append(age,btn);body.append(h,p,foot);card.append(poster,body);target.appendChild(card)});
 }
 function renderContinueWatching(){
  const target=document.getElementById("continueGrid");if(!target)return;target.innerHTML="";
