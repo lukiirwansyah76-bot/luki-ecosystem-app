@@ -178,33 +178,64 @@ async function playFilm(f){
  let url="";
  try{
   const rawPlayback=String(f.playback_url||"").trim();
-  if(rawPlayback.toLowerCase().startsWith("ldv-storage://")){
-   const path=rawPlayback.slice("ldv-storage://".length).trim();
-   if(!path||path.includes(".."))throw new Error("Lokasi video tidak valid pada data film.");
-   if(!ldvAuthClient)throw new Error("Layanan pemutar belum siap. Muat ulang halaman.");
+  const storagePrefix="ldv-storage://";
+  if(rawPlayback.toLowerCase().startsWith(storagePrefix)){
+   const path=rawPlayback.slice(storagePrefix.length).replace(/^\/+|\/+$/g,"").trim();
+   if(!path||path.split("/").includes(".."))throw new Error("Lokasi video tidak valid pada data film.");
+   if(!ldvAuthClient){
+    const cfg=window.LDV_CONFIG;
+    if(cfg&&window.supabase)ldvAuthClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+   }
+   if(!ldvAuthClient)throw new Error("Layanan penyimpanan belum siap. Muat ulang aplikasi.");
    const {data,error}=await ldvAuthClient.storage.from("ldv-films").createSignedUrl(path,3600);
    if(error)throw error;
    url=data?.signedUrl||data?.signedURL||"";
-   if(!url)throw new Error("Supabase tidak mengembalikan tautan aman. Periksa lokasi file dan izin bucket ldv-films.");
-  }else url=safeHttpUrl(rawPlayback);
- }catch(error){alert("Video belum dapat diputar: "+(error.message||"gagal membuat tautan aman."));return}
- if(!url){alert("Alamat video pada data film bukan URL HTTP/HTTPS atau alamat penyimpanan LDV yang dikenali.");return}
+   if(!url)throw new Error("Tautan aman video tidak berhasil dibuat. Periksa file di penyimpanan LDV Movie.");
+  }else{
+   url=safeHttpUrl(rawPlayback);
+  }
+ }catch(error){
+  alert("Video belum dapat diputar: "+(error.message||"gagal membuat tautan aman."));
+  return;
+ }
+ if(!url){alert("Tautan pemutar tidak valid. Periksa alamat video pada data film.");return}
+ let directVideo=String(f.playback_type||"").toLowerCase()==="file";
+ try{
+  const pathname=new URL(url).pathname.toLowerCase();
+  if(/\.(mp4|webm|mov|m4v)$/.test(pathname))directVideo=true;
+  if(pathname.includes("/storage/v1/object/")&&/\.(mp4|webm|mov|m4v)$/.test(pathname))directVideo=true;
+ }catch(e){}
  document.getElementById("playerTitle").textContent=f.title;
- const stage=document.getElementById("playerStage");stage.innerHTML="";
- if(f.playback_type==="file"){
-  const v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="metadata";v.src=url;
+ const stage=document.getElementById("playerStage");
+ stage.innerHTML="";
+ if(directVideo){
+  const v=document.createElement("video");
+  v.controls=true;
+  v.playsInline=true;
+  v.preload="metadata";
+  v.setAttribute("controlsList","nodownload");
+  v.src=url;
   const saved=getWatchHistory().find(item=>String(item.id)===String(f.id));
   if(Number(saved?.position)>10)v.addEventListener("loadedmetadata",()=>{try{v.currentTime=Math.min(Number(saved.position),Math.max(0,v.duration-2))}catch(e){}},{once:true});
   let lastProgressSave=0;
   v.addEventListener("timeupdate",()=>{if(v.currentTime-lastProgressSave>=10){lastProgressSave=v.currentTime;savePlaybackProgress(f,v.currentTime,v.duration)}});
   v.addEventListener("pause",()=>savePlaybackProgress(f,v.currentTime,v.duration));
   v.addEventListener("ended",()=>savePlaybackProgress(f,v.duration,v.duration));
-  stage.appendChild(v)
+  v.addEventListener("error",()=>{const note=document.createElement("p");note.className="player-info";note.textContent="Video gagal dimuat. Periksa koneksi internet atau file video di penyimpanan LDV.";stage.appendChild(note)});
+  stage.appendChild(v);
+ }else if(String(f.playback_type||"").toLowerCase()==="external"){
+  const opened=window.open(url,"_blank","noopener");
+  if(!opened){const frame=document.createElement("iframe");frame.src=url;frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";stage.appendChild(frame)}
+  return;
+ }else{
+  const frame=document.createElement("iframe");
+  frame.src=url;
+  frame.allow="autoplay; fullscreen; picture-in-picture";
+  frame.allowFullscreen=true;
+  frame.referrerPolicy="strict-origin-when-cross-origin";
+  stage.appendChild(frame);
  }
- else if(f.playback_type==="external"){window.open(url,"_blank","noopener");return}
- else {const frame=document.createElement("iframe");frame.src=url;frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";stage.appendChild(frame)}
- document.getElementById("playerInfo").textContent=(f.age_rating||"")+(f.synopsis?" · "+f.synopsis:"");
- const modal=document.getElementById("playerModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
+ document.getElementById("playerModal").classList.add("open");
 }
 function closePlayer(){document.getElementById("playerStage").innerHTML="";document.getElementById("playerModal").classList.remove("open");document.getElementById("playerModal").setAttribute("aria-hidden","true");document.body.style.overflow=""}
 document.getElementById("closePlayer").addEventListener("click",closePlayer);
