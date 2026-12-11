@@ -31,7 +31,16 @@
 <p class="status" id="creatorAuthStatus" role="status">Belum masuk.</p>
 </section>
 <section class="panel" id="creatorDashboard" hidden>
-<h2>Dashboard pengajuan saya</h2><p class="hint">Hanya pengajuan yang terhubung dengan akun ini yang ditampilkan.</p>
+<h2>Profil & dashboard kreator</h2>
+<div class="notice" id="creatorProfile">Memuat profil akun...</div>
+<div class="grid" id="creatorStats">
+<div class="notice"><strong id="creatorTotal">0</strong><br>Total pengajuan</div>
+<div class="notice"><strong id="creatorPending">0</strong><br>Menunggu / diperiksa</div>
+<div class="notice"><strong id="creatorApproved">0</strong><br>Disetujui</div>
+<div class="notice"><strong id="creatorRejected">0</strong><br>Perlu perbaikan / ditolak</div>
+</div>
+<div class="notice" id="creatorUpdates" role="status" hidden></div>
+<h2>Riwayat pengajuan</h2>
 <div id="mySubmissions"><p class="hint">Masuk untuk melihat pengajuan.</p></div>
 <button type="button" id="refreshMySubmissions">Muat ulang status</button>
 </section>
@@ -92,10 +101,27 @@ async function loadMySubmissions(){
  if(!db||!creatorSession?.user)return;
  const box=document.getElementById("mySubmissions");
  box.textContent="Memuat pengajuan...";
- const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",creatorSession.user.id).order("created_at",{ascending:false}).limit(50);
+ const user=creatorSession.user;
+ document.getElementById("creatorProfile").innerHTML="<strong>"+escapeCreatorHtml(user.email||"Kreator LDV Movie")+"</strong><br><span class=hint>ID akun: "+escapeCreatorHtml(user.id)+"</span><br><span class=hint>Bergabung: "+(user.created_at?new Date(user.created_at).toLocaleDateString("id-ID"):"-")+"</span>";
+ const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent="Belum dapat memuat status: "+error.message;return}
+ const rows=data||[];
+ const count=s=>rows.filter(x=>x.status===s).length;
+ document.getElementById("creatorTotal").textContent=rows.length;
+ document.getElementById("creatorPending").textContent=count("pending")+count("in_review");
+ document.getElementById("creatorApproved").textContent=count("approved");
+ document.getElementById("creatorRejected").textContent=count("rejected");
  const labels={pending:"Menunggu pemeriksaan",in_review:"Sedang diperiksa",approved:"Disetujui",rejected:"Ditolak"};
- box.innerHTML=(data||[]).map(x=>'<article style="border-top:1px solid var(--line);padding:12px 0"><strong>'+escapeCreatorHtml(x.title)+'</strong><p class="hint">Status: '+(labels[x.status]||x.status)+' · '+new Date(x.created_at).toLocaleDateString("id-ID")+'</p>'+(x.admin_note?'<p class="hint">Catatan tim: '+escapeCreatorHtml(x.admin_note)+'</p>':'')+'</article>').join("")||'<p class="hint">Belum ada pengajuan dari akun ini.</p>';
+ const key="ldv_creator_status_"+user.id;
+ const current=rows.map(x=>x.id+":"+x.status+":"+String(x.reviewed_at||"")).join("|");
+ let previous=null;try{previous=localStorage.getItem(key)}catch(_){}
+ const update=document.getElementById("creatorUpdates");
+ if(previous!==null&&previous!==current){
+  const changed=rows.filter(x=>previous.split("|").some(v=>v.startsWith(x.id+":"))&& !previous.split("|").includes(x.id+":"+x.status+":"+String(x.reviewed_at||"")));
+  if(changed.length){update.hidden=false;update.textContent="Ada pembaruan status untuk "+changed.length+" pengajuan: "+changed.map(x=>x.title+" — "+(labels[x.status]||x.status)).join("; ");}
+ }else if(previous===null&&rows.length){update.hidden=false;update.textContent="Status pengajuan kamu sudah dimuat. Periksa kembali halaman ini untuk mengetahui pembaruan terbaru.";}
+ try{localStorage.setItem(key,current)}catch(_){}
+ box.innerHTML=rows.map(x=>'<article style="border-top:1px solid var(--line);padding:12px 0"><strong>'+escapeCreatorHtml(x.title)+'</strong><p class="hint">Status: '+(labels[x.status]||x.status)+' · Diajukan '+new Date(x.created_at).toLocaleDateString("id-ID")+(x.reviewed_at?' · Ditinjau '+new Date(x.reviewed_at).toLocaleDateString("id-ID'):'')+'</p>'+(x.admin_note?'<p class="hint">Catatan tim: '+escapeCreatorHtml(x.admin_note)+'</p>':'')+'</article>').join("")||'<p class="hint">Belum ada pengajuan dari akun ini.</p>';
 }
 async function creatorAuth(mode){
  if(!db){authStatus.textContent="Backend belum dikonfigurasi.";return}
