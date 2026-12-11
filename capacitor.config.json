@@ -1,0 +1,9 @@
+{
+  "appId": "com.lukidigitalvision.ldvmovie",
+  "appName": "LDV Movie",
+  "webDir": "ldv-movie",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
