@@ -10,7 +10,7 @@
 <section id="dashboard" class="hidden">
 <div class="row"><div><strong id="adminEmail"></strong><p class="note">Sesi admin aktif</p></div><button id="logoutBtn">Keluar</button></div>
 <div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span class="note">Menunggu review</span></div><div class="stat"><strong id="reviewCount">0</strong><span class="note">Dalam pemeriksaan</span></div><div class="stat"><strong id="approvedCount">0</strong><span class="note">Disetujui</span></div><div class="stat"><strong id="filmCount">0</strong><span class="note">Film tersimpan</span></div><div class="stat"><strong id="publishedCount">0</strong><span class="note">Film terbit</span></div><div class="stat"><strong id="draftCount">0</strong><span class="note">Film draft</span></div><div class="stat"><strong id="featuredCount">0</strong><span class="note">Film unggulan</span></div></div>
-<div class="panel"><div class="row"><h2>Pengajuan kreator</h2><button id="refreshBtn">Muat ulang</button></div><div id="submissions"><p class="note">Memuat...</p></div></div>
+<div class="panel"><h2>Notifikasi Admin</h2><div id="adminNotificationList" class="note">Memuat notifikasi...</div><button id="adminMarkNotifications">Tandai semua dibaca</button><p id="adminNotificationStatus" class="status"></p></div>\n<div class="panel"><div class="row"><h2>Pengajuan kreator</h2><button id="refreshBtn">Muat ulang</button></div><div id="submissions"><p class="note">Memuat...</p></div></div>
 <div class="panel"><h2>Tambah film ke katalog</h2><p class="note">Hanya masukkan film yang hak tayangnya telah diperiksa. Untuk tahap ini gunakan URL pemutar/embed yang memang diizinkan pemilik hak.</p>
 <form id="filmForm" class="grid">
 <div><label>Judul film *</label><input name="title" required maxlength="150"></div><div><label>Kategori *</label><select name="category" required><option value="">Pilih</option><option>Anak</option><option>Keluarga</option><option>Animasi</option><option>Aksi</option><option>Drama</option><option>Horor</option><option>Dokumenter</option><option>Independen</option></select></div>
@@ -39,7 +39,7 @@ async function showDashboard(){
  if(error||!admin){$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");status("loginStatus","Akun berhasil masuk, tetapi belum terdaftar sebagai admin. Tambahkan UUID akun ke tabel ldv_admins melalui SQL Editor.");return}
  await refreshAll();
 }
-async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms(),loadReviewReports(),loadSubmissionMessages()])}
+async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms(),loadReviewReports(),loadSubmissionMessages(),loadAdminNotifications()])}
 async function loadSubmissions(){
  const box=$("submissions");const {data,error}=await sb.from("film_submissions").select("*").order("created_at",{ascending:false}).limit(100);
  if(error){box.innerHTML='<p class="note">Gagal memuat: '+escapeHtml(error.message)+'</p>';return}
@@ -142,5 +142,18 @@ $("adminSendMessage").addEventListener("click",async()=>{
  const {error}=await sb.from("film_submission_messages").insert({submission_id:activeAdminSubmission,creator_user_id:activeAdminCreator,sender_id:user.id,sender_role:"admin",message});
  btn.disabled=false;$("adminMessageStatus").textContent=error?"Gagal mengirim: "+error.message:"Balasan terkirim.";
  if(!error){input.value="";await loadSubmissionMessages()}
+});
+
+async function loadAdminNotifications(){
+ const box=$("adminNotificationList");
+ const {data,error}=await sb.from("ldv_notifications").select("id,title,body,event_type,created_at,read_at").eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){box.textContent="Notifikasi belum tersedia. Terapkan SQL pusat notifikasi. "+error.message;return}
+ const rows=data||[],unread=rows.filter(x=>!x.read_at).length;
+ box.innerHTML='<strong>'+unread+' belum dibaca</strong>'+(rows.map(n=>'<article class="item" style="opacity:'+(n.read_at?'.7':'1')+'"><strong>'+escapeHtml(n.title)+'</strong><p class="meta">'+escapeHtml(n.body)+'<br>'+new Date(n.created_at).toLocaleString("id-ID")+'</p></article>').join("")||'<p class="note">Belum ada notifikasi.</p>');
+}
+$("adminMarkNotifications").addEventListener("click",async()=>{
+ const {error}=await sb.from("ldv_notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",user.id).is("read_at",null);
+ $("adminNotificationStatus").textContent=error?"Gagal memperbarui: "+error.message:"Notifikasi ditandai sudah dibaca.";
+ await loadAdminNotifications();
 });
 </script></body></html>
