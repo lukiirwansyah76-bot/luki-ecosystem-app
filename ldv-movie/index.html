@@ -172,9 +172,20 @@ function closeFilmDetails(){const modal=document.getElementById("detailModal");m
 document.getElementById("closeDetail").addEventListener("click",closeFilmDetails);
 document.getElementById("detailWatch").addEventListener("click",()=>{if(selectedDetailFilm){const film=selectedDetailFilm;closeFilmDetails();playFilm(film)}});
 document.getElementById("detailModal").addEventListener("click",e=>{if(e.target.id==="detailModal")closeFilmDetails()});
-function playFilm(f){
+async function playFilm(f){
  saveWatchHistory(f);
- const url=safeHttpUrl(f.playback_url);if(!url){alert("Tautan pemutar tidak valid.");return}
+ let url="";
+ try{
+  if(String(f.playback_url||"").startsWith("ldv-storage://")){
+   const path=String(f.playback_url).slice("ldv-storage://".length);
+   if(!path||path.includes(".."))throw new Error("Lokasi video tidak valid.");
+   if(!ldvAuthClient)throw new Error("Layanan pemutar belum siap. Muat ulang halaman.");
+   const {data,error}=await ldvAuthClient.storage.from("ldv-films").createSignedUrl(path,3600);
+   if(error)throw error;
+   url=data.signedUrl;
+  }else url=safeHttpUrl(f.playback_url);
+ }catch(error){alert("Video belum dapat diputar: "+(error.message||"gagal membuat tautan aman."));return}
+ if(!url){alert("Tautan pemutar tidak valid.");return}
  document.getElementById("playerTitle").textContent=f.title;
  const stage=document.getElementById("playerStage");stage.innerHTML="";
  if(f.playback_type==="file"){
