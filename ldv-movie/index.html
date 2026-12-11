@@ -188,7 +188,7 @@ function renderContinueWatching(){
  renderHighlightCards("continueGrid",items,"Lanjutkan");
 }
 function renderHeroFeatured(){
- const film=[...liveFilms].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null;
+ const ordered=[...liveFilms].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));const film=ordered.find(item=>item.featured)||ordered[0]||null;
  const title=document.getElementById("heroFeaturedTitle"),synopsis=document.getElementById("heroFeaturedSynopsis"),visual=document.getElementById("heroFeaturedVisual"),detail=document.getElementById("heroFeaturedDetail"),play=document.getElementById("heroFeaturedPlay");
  if(!title||!synopsis||!visual||!detail||!play)return;
  if(!film){title.textContent="Film unggulan segera hadir";synopsis.textContent="Film yang telah diterbitkan akan otomatis ditampilkan di sini.";visual.className="hero-feature-empty";visual.textContent="🎬 LDV MOVIE";detail.disabled=true;play.disabled=true;detail.onclick=null;play.onclick=null;return}
@@ -246,7 +246,7 @@ async function loadLiveFilms(){
  const configured=window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_");
  if(!configured||!window.supabase){const countLabel=document.getElementById("liveResultCount");if(countLabel)countLabel.textContent="Katalog menunggu koneksi database.";liveGrid.innerHTML='<div class="source"><strong>Database belum terhubung</strong><p>Setelah konfigurasi Supabase selesai, film yang sudah diterbitkan akan tampil otomatis di sini.</p></div>';document.getElementById("liveEmpty").style.display="none";return}
  const client=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
- const {data,error}=await client.from("films").select("id,title,category,age_rating,synopsis,poster_url,playback_url,playback_type,created_at").eq("is_published",true).eq("rights_verified",true).order("created_at",{ascending:false});
+ const {data,error}=await client.from("films").select("id,title,category,age_rating,synopsis,poster_url,playback_url,playback_type,created_at,featured").eq("is_published",true).eq("rights_verified",true).order("created_at",{ascending:false});
  if(error){liveGrid.innerHTML='<div class="source"><strong>Katalog belum dapat dimuat</strong><p>'+String(error.message).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</p></div>';document.getElementById("liveEmpty").style.display="none";return}
  liveFilms=data||[];
  checkNewFilmNotices(liveFilms);
