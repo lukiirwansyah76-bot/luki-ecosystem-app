@@ -74,7 +74,52 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script>
 <script>
 const dbReady=!!(window.supabase&&window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_"));
-const db=dbReady?window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey):null;\nlet creatorSession=null;\nconst formEl=document.getElementById("submission");\nconst authStatus=document.getElementById("creatorAuthStatus");\nfunction renderCreatorAuth(){const signed=!!creatorSession?.user;document.getElementById("creatorSignOut").hidden=!signed;document.getElementById("creatorDashboard").hidden=!signed;formEl.hidden=!signed;authStatus.textContent=signed?"Masuk sebagai "+(creatorSession.user.email||"kreator")+". Pengajuan baru akan terhubung ke akun ini.":"Masuk atau buat akun untuk mengirim karya dan memantau statusnya.";}\nasync function loadMySubmissions(){if(!db||!creatorSession?.user)return;const box=document.getElementById("mySubmissions");box.innerHTML="<p class=\\"hint\\">Memuat pengajuan...</p>";const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",creatorSession.user.id).order("created_at",{ascending:false}).limit(50);if(error){box.textContent="Belum dapat memuat status: "+error.message;return}const labels={pending:"Menunggu pemeriksaan",in_review:"Sedang diperiksa",approved:"Disetujui",rejected:"Ditolak"};box.innerHTML=(data||[]).map(x=>`<article style="border-top:1px solid var(--line);padding:12px 0"><strong>${escapeCreatorHtml(x.title)}</strong><p class="hint">Status: ${labels[x.status]||x.status} · ${new Date(x.created_at).toLocaleDateString("id-ID")}</p>${x.admin_note?`<p class="hint">Catatan tim: ${escapeCreatorHtml(x.admin_note)}</p>`:""}</article>`).join("")||"<p class=\\"hint\\">Belum ada pengajuan dari akun ini.</p>";}\nfunction escapeCreatorHtml(v){return String(v??"").replace(/[&<>\\"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\\"\\": "&quot;","\x27":"&#39;"}[c]));}\nasync function creatorAuth(mode){if(!db){authStatus.textContent="Backend belum dikonfigurasi.";return}const email=document.getElementById("creatorAuthEmail").value.trim(),password=document.getElementById("creatorAuthPassword").value;if(!email||password.length<6){authStatus.textContent="Isi email dan password minimal 6 karakter.";return}const result=mode==="signup"?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});if(result.error){authStatus.textContent="Gagal: "+result.error.message;return}creatorSession=result.data.session;if(!creatorSession){authStatus.textContent="Akun dibuat. Konfirmasi email terlebih dahulu, lalu masuk.";return}renderCreatorAuth();await loadMySubmissions();}\ndocument.getElementById("creatorSignIn").addEventListener("click",()=>creatorAuth("signin"));document.getElementById("creatorSignUp").addEventListener("click",()=>creatorAuth("signup"));document.getElementById("creatorSignOut").addEventListener("click",async()=>{await db.auth.signOut();creatorSession=null;renderCreatorAuth()});document.getElementById("refreshMySubmissions").addEventListener("click",loadMySubmissions);\nif(db){db.auth.getSession().then(({data})=>{creatorSession=data.session;renderCreatorAuth();if(creatorSession)loadMySubmissions()});db.auth.onAuthStateChange((_event,session)=>{creatorSession=session;renderCreatorAuth();if(session)loadMySubmissions()})}else{formEl.hidden=true;authStatus.textContent="Backend belum dikonfigurasi. Pengajuan melalui akun belum tersedia."}
+const db=dbReady?window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey):null;
+let creatorSession=null;
+const formEl=document.getElementById("submission");
+const authStatus=document.getElementById("creatorAuthStatus");
+function renderCreatorAuth(){
+ const signed=!!creatorSession?.user;
+ document.getElementById("creatorSignOut").hidden=!signed;
+ document.getElementById("creatorDashboard").hidden=!signed;
+ formEl.hidden=!signed;
+ authStatus.textContent=signed?"Masuk sebagai "+(creatorSession.user.email||"kreator")+". Pengajuan baru akan terhubung ke akun ini.":"Masuk atau buat akun untuk mengirim karya dan memantau statusnya.";
+}
+function escapeCreatorHtml(value){
+ return String(value??"").replace(/[&<>]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch]));
+}
+async function loadMySubmissions(){
+ if(!db||!creatorSession?.user)return;
+ const box=document.getElementById("mySubmissions");
+ box.textContent="Memuat pengajuan...";
+ const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",creatorSession.user.id).order("created_at",{ascending:false}).limit(50);
+ if(error){box.textContent="Belum dapat memuat status: "+error.message;return}
+ const labels={pending:"Menunggu pemeriksaan",in_review:"Sedang diperiksa",approved:"Disetujui",rejected:"Ditolak"};
+ box.innerHTML=(data||[]).map(x=>'<article style="border-top:1px solid var(--line);padding:12px 0"><strong>'+escapeCreatorHtml(x.title)+'</strong><p class="hint">Status: '+(labels[x.status]||x.status)+' · '+new Date(x.created_at).toLocaleDateString("id-ID")+'</p>'+(x.admin_note?'<p class="hint">Catatan tim: '+escapeCreatorHtml(x.admin_note)+'</p>':'')+'</article>').join("")||'<p class="hint">Belum ada pengajuan dari akun ini.</p>';
+}
+async function creatorAuth(mode){
+ if(!db){authStatus.textContent="Backend belum dikonfigurasi.";return}
+ const email=document.getElementById("creatorAuthEmail").value.trim();
+ const password=document.getElementById("creatorAuthPassword").value;
+ if(!email||password.length<6){authStatus.textContent="Isi email dan password minimal 6 karakter.";return}
+ const result=mode==="signup"?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});
+ if(result.error){authStatus.textContent="Gagal: "+result.error.message;return}
+ creatorSession=result.data.session;
+ if(!creatorSession){authStatus.textContent="Akun dibuat. Konfirmasi email terlebih dahulu, lalu masuk.";return}
+ renderCreatorAuth();
+ await loadMySubmissions();
+}
+document.getElementById("creatorSignIn").addEventListener("click",()=>creatorAuth("signin"));
+document.getElementById("creatorSignUp").addEventListener("click",()=>creatorAuth("signup"));
+document.getElementById("creatorSignOut").addEventListener("click",async()=>{await db.auth.signOut();creatorSession=null;renderCreatorAuth()});
+document.getElementById("refreshMySubmissions").addEventListener("click",loadMySubmissions);
+if(db){
+ db.auth.getSession().then(({data})=>{creatorSession=data.session;renderCreatorAuth();if(creatorSession)loadMySubmissions()});
+ db.auth.onAuthStateChange((_event,session)=>{creatorSession=session;renderCreatorAuth();if(session)loadMySubmissions()});
+}else{
+ formEl.hidden=true;
+ authStatus.textContent="Backend belum dikonfigurasi. Pengajuan melalui akun belum tersedia.";
+}
 document.getElementById("submission").addEventListener("submit",async function(e){
  e.preventDefault();if(!this.reportValidity())return;
  const d=new FormData(this);
