@@ -1,4 +1,4 @@
-const CACHE = "ldv-movie-shell-v8";
+const CACHE = "ldv-movie-shell-v9";
 const FILES = ["./", "./index.html", "./ajukan-karya.html", "./manifest.webmanifest", "./icon.svg", "./config.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
