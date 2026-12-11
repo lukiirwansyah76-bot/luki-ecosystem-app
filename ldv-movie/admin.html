@@ -13,7 +13,8 @@
 <div class="panel"><h2>Notifikasi Admin</h2><div id="adminNotificationList" class="note">Memuat notifikasi...</div><button id="adminMarkNotifications">Tandai semua dibaca</button><p id="adminNotificationStatus" class="status"></p></div>
 <div class="panel"><h2>Pesan Kreator</h2><p class="note">Pesan terkait pengajuan karya masuk di sini. Pilih percakapan untuk membalas kreator.</p><div id="submissionMessages"><p class="note">Memuat pesan...</p></div><div id="adminMessageComposer" class="hidden" style="margin-top:14px"><label for="adminMessageInput">Balasan untuk kreator</label><textarea id="adminMessageInput" maxlength="3000" placeholder="Tulis balasan untuk kreator..."></textarea><button class="primary" id="adminSendMessage" type="button">Kirim balasan</button><p id="adminMessageStatus" class="status"></p></div></div>\n<div class="panel"><div class="row"><h2>Pengajuan kreator</h2><button id="refreshBtn">Muat ulang</button></div><div id="submissions"><p class="note">Memuat...</p></div></div>
 <div class="panel"><h2>Tambah film ke katalog</h2><p class="note">Hanya masukkan film yang hak tayangnya telah diperiksa. Untuk tahap ini gunakan URL pemutar/embed yang memang diizinkan pemilik hak.</p>
-<form id="filmForm" class="grid">
+<form id="filmForm" class="grid" novalidate>
+<div class="full"><label>Mode penyimpanan</label><select id="filmTarget"><option value="">Tambah film baru</option></select><p class="note">Pilih film yang sudah ada untuk mengganti file videonya saja. Judul, poster, sinopsis, dan status hak tayang tidak akan diubah.</p></div>
 <div><label>Judul film *</label><input name="title" required maxlength="150"></div><div><label>Kategori *</label><select name="category" required><option value="">Pilih</option><option>Anak</option><option>Keluarga</option><option>Animasi</option><option>Aksi</option><option>Drama</option><option>Horor</option><option>Dokumenter</option><option>Independen</option></select></div>
 <div><label>Panduan usia *</label><select name="age_rating" required><option value="">Pilih</option><option>SU</option><option>13+</option><option>17+</option><option>21+</option></select></div><div><label>Tipe pemutar *</label><select name="playback_type"><option value="embed">Embed / player URL</option><option value="file">File video URL</option><option value="external">Tautan eksternal</option></select></div>
 <div class="full"><label>Sinopsis *</label><textarea name="synopsis" required maxlength="1200"></textarea></div><div class="full"><label>Upload poster (JPG, PNG, WebP · maks. 5 MB)</label><input id="posterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="note">Poster akan disimpan di bucket publik khusus gambar. Video tidak disimpan di bucket ini.</p></div><div class="full"><label>Atau URL poster</label><input name="poster_url" type="url"></div><div class="full"><label>Upload video dari HP (MP4, WebM, MOV)</label><input id="filmFile" type="file" accept="video/mp4,video/webm,video/quicktime"><p class="note">Video disimpan di bucket privat ldv-films. Batas upload proyek Free Supabase: 50 MB per file. File hanya dapat ditonton publik setelah film diterbitkan dan hak tayangnya diverifikasi.</p></div><div class="full"><label>Atau URL pemutar / video</label><input name="playback_url" type="url" placeholder="Isi URL jika tidak mengunggah file"></div><div class="full"><label>Catatan bukti hak tayang *</label><textarea name="rights_note" required placeholder="Sumber izin, nama pemilik hak, jenis lisensi, masa berlaku, dan batas penggunaan."></textarea></div>
@@ -128,6 +129,7 @@ async function loadFilms(){
  const {data,error}=await sb.from("films").select("*").order("created_at",{ascending:false}).limit(100);
  if(error){$("films").innerHTML='<p class="note">'+escapeHtml(error.message)+'</p>';return}
  const rows=data||[];
+ const target=$("filmTarget");if(target){const selected=target.value;target.innerHTML='<option value="">Tambah film baru</option>'+rows.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+' · '+escapeHtml(x.category)+'</option>').join("");if(rows.some(x=>String(x.id)===selected))target.value=selected;}
  $("filmCount").textContent=rows.length;
  $("publishedCount").textContent=rows.filter(x=>x.is_published).length;
  $("draftCount").textContent=rows.filter(x=>!x.is_published).length;
@@ -149,9 +151,25 @@ $("savePasswordBtn").addEventListener("click",async()=>{const p=$("newPassword")
 $("logoutBtn").addEventListener("click",()=>sb.auth.signOut());$("refreshBtn").addEventListener("click",refreshAll);
 $("filmForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const form=e.currentTarget,d=Object.fromEntries(new FormData(form).entries());
+ const form=e.currentTarget,targetId=$("filmTarget").value;
+ const videoFile=$("filmFile").files[0];
+ if(targetId){
+  if(!videoFile){status("filmStatus","Pilih file video yang sudah dikompres untuk mengganti video film terpilih.");return}
+  const allowed=["video/mp4","video/webm","video/quicktime"];
+  if(!allowed.includes(videoFile.type)){status("filmStatus","Format video harus MP4, WebM, atau MOV.");return}
+  if(videoFile.size>50*1024*1024){status("filmStatus","File terlalu besar untuk paket Supabase Free. Maksimal 50 MB per file.");return}
+  const ext=videoFile.type==="video/mp4"?"mp4":videoFile.type==="video/webm"?"webm":"mov";
+  const path=user.id+"/"+crypto.randomUUID()+"."+ext;
+  status("filmStatus","Mengunggah video pengganti. Data film lama tetap dipertahankan...");
+  try{await uploadFilmResumable(path,videoFile)}catch(err){status("filmStatus","Upload video gagal: "+(err.message||err));return}
+  const {error}=await sb.from("films").update({playback_type:"file",playback_url:"ldv-storage://"+path}).eq("id",targetId);
+  if(error){await sb.storage.from("ldv-films").remove([path]);status("filmStatus","Video terunggah tetapi penggantian data gagal: "+error.message);return}
+  form.reset();status("filmStatus","Video film berhasil diganti. Metadata dan status publikasi tetap seperti sebelumnya.");await loadFilms();return;
+ }
+ if(!form.reportValidity())return;
+ const d=Object.fromEntries(new FormData(form).entries());
  d.rights_verified=form.elements.rights_verified.checked;d.is_published=form.elements.is_published.checked;
- const videoFile=$("filmFile").files[0],posterFile=$("posterFile").files[0];
+ const posterFile=$("posterFile").files[0];
  if(!d.rights_verified){status("filmStatus","Verifikasi hak tayang wajib dilakukan.");return}
  if(!videoFile&&!String(d.playback_url||"").trim()){status("filmStatus","Pilih file video dari HP atau isi URL pemutar.");return}
  if(videoFile){
