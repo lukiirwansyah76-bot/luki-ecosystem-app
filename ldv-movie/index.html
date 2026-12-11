@@ -27,7 +27,7 @@ header{position:sticky;top:0;z-index:10;background:#08090deF;backdrop-filter:blu
 <header><nav class="nav wrap">
 <a class="brand" href="./index.html">LDV <span>MOVIE</span></a>
 <button class="menu" id="menuBtn" aria-label="Buka menu">☰</button>
-<div class="navlinks" id="navlinks"><a href="#home">Beranda</a><a href="#catalog">Katalog</a><a href="#viewerProfile">Profil Penonton</a><a href="#sources">Sumber Legal</a><a href="./ajukan-karya.html">Ajukan Karya</a><a href="#about">Tentang</a></div>
+<div class="navlinks" id="navlinks"><button class="smallbtn" id="installAppBtn" type="button" style="display:inline-flex">Pasang Aplikasi</button><a href="#home">Beranda</a><a href="#catalog">Katalog</a><a href="#viewerProfile">Profil Penonton</a><a href="#sources">Sumber Legal</a><a href="./ajukan-karya.html">Ajukan Karya</a><a href="#about">Tentang</a></div>
 </nav></header>
 <main>
 <section class="hero wrap" id="home"><div class="hero-inner">
@@ -228,6 +228,17 @@ document.getElementById("menuBtn").addEventListener("click",()=>document.getElem
 document.querySelectorAll(".navlinks a").forEach(a=>a.addEventListener("click",()=>document.getElementById("navlinks").classList.remove("open")));
 loadLiveFilms();
 renderViewerProfile();
+let deferredInstallPrompt=null;
+const installButton=document.getElementById("installAppBtn");
+function isAppInstalled(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}
+if(isAppInstalled()){installButton.textContent="LDV Terpasang";installButton.disabled=true}
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;installButton.textContent="Pasang LDV Movie";installButton.style.display="inline-flex"});
+window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;installButton.textContent="LDV Terpasang";installButton.disabled=true});
+installButton.addEventListener("click",async()=>{
+ if(isAppInstalled()){installButton.textContent="LDV Terpasang";return}
+ if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==="accepted"){installButton.textContent="Menyiapkan aplikasi..."}return}
+ alert("Untuk memasang LDV Movie:\n\nAndroid: buka menu ⋮ di Chrome, lalu pilih 'Instal aplikasi' atau 'Tambahkan ke layar utama'.\niPhone: buka lewat Safari, tekan Bagikan, lalu pilih 'Add to Home Screen'.");
+});
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
 </script>
 </body></html>
