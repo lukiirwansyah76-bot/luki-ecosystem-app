@@ -21,13 +21,35 @@
 <div class="panel"><h2>Daftar film</h2><div id="films"><p class="note">Memuat...</p></div></div></section>
 <section class="panel"><h2>Laporan ulasan penonton</h2><p class="note">Tinjau laporan, sembunyikan ulasan bermasalah, atau tutup laporan yang tidak terbukti.</p><div id="reviewReports"><p class="note">Memuat laporan...</p></div></section>
 <p class="status" id="globalStatus" role="status"></p></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js?v=2"></script>
 <script>
 let sb=null,user=null;
 const $=id=>document.getElementById(id);
 function status(id,msg){$(id).textContent=msg}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function safeUrl(v){try{const u=new URL(v);return ["https:","http:"].includes(u.protocol)?u.href:"#"}catch{return "#"}}
+function uploadFilmResumable(path,file){
+ return new Promise(async(resolve,reject)=>{
+  try{
+   if(!window.tus?.Upload)throw new Error("Komponen upload resumable belum termuat. Muat ulang halaman.");
+   const {data,error}=await sb.auth.getSession();
+   if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+   const endpoint=window.LDV_CONFIG.url.replace(/\\/$/,"")+"/storage/v1/upload/resumable";
+   const upload=new tus.Upload(file,{
+    endpoint,
+    retryDelays:[0,3000,5000,10000,20000],
+    headers:{authorization:"Bearer "+data.session.access_token,apikey:window.LDV_CONFIG.anonKey},
+    metadata:{bucketName:"ldv-films",objectName:path,contentType:file.type,cacheControl:"3600"},
+    uploadDataDuringCreation:true,
+    removeFingerprintOnSuccess:true,
+    onError:error=>reject(error),
+    onProgress:(sent,total)=>{const pct=Math.min(100,Math.round(sent/total*100));status("filmStatus","Mengunggah video "+pct+"% ("+(sent/1048576).toFixed(1)+" / "+(total/1048576).toFixed(1)+" MB). Jangan tutup halaman...")},
+    onSuccess:()=>resolve()
+   });
+   upload.start();
+  }catch(error){reject(error)}
+ });
+}
 async function init(){
  if(!window.LDV_CONFIG||!window.LDV_CONFIG.url||!window.LDV_CONFIG.anonKey){$("configNotice").classList.remove("hidden");return}
  $("configNotice").classList.add("hidden");sb=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
@@ -151,8 +173,7 @@ $("filmForm").addEventListener("submit",async e=>{
   const ext=videoFile.type==="video/mp4"?"mp4":videoFile.type==="video/webm"?"webm":"mov";
   uploadedVideoPath=user.id+"/"+crypto.randomUUID()+"."+ext;
   status("filmStatus","Mengunggah video ke penyimpanan LDV Movie. Jangan tutup halaman sampai selesai...");
-  const {error:videoError}=await sb.storage.from("ldv-films").upload(uploadedVideoPath,videoFile,{contentType:videoFile.type,upsert:false});
-  if(videoError){status("filmStatus","Upload video gagal: "+videoError.message);return}
+  try{await uploadFilmResumable(uploadedVideoPath,videoFile)}catch(videoError){status("filmStatus","Upload video gagal: "+(videoError.message||videoError));return}
   d.playback_type="file";d.playback_url="ldv-storage://"+uploadedVideoPath;
  }
  const {error}=await sb.from("films").insert(d);
