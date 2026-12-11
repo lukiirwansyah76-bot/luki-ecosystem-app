@@ -78,7 +78,7 @@ function initViewerAuth(){
  if(!cfg||!window.supabase||!cfg.url||!cfg.anonKey){setAccountStatus("Layanan akun belum dikonfigurasi.");return}
  ldvAuthClient=window.supabase.createClient(cfg.url,cfg.anonKey);
  ldvAuthClient.auth.getSession().then(({data})=>renderAccountState(data.session));
- ldvAuthClient.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){document.getElementById("passwordRecoveryPanel").style.display="block";setAccountStatus("Tautan pemulihan valid. Buat kata sandi baru.");}renderAccountState(session);if(session?.user?.user_metadata?.display_name){try{localStorage.setItem("ldv_movie_viewer_name",session.user.user_metadata.display_name)}catch(e){}renderViewerProfile()}});
+ ldvAuthClient.auth.onAuthStateChange((event,session)=>{renderAccountState(session);if(event==="PASSWORD_RECOVERY"){document.getElementById("passwordRecoveryPanel").style.display="block";setAccountStatus("Tautan pemulihan valid. Buat kata sandi baru.");}if(session?.user?.user_metadata?.display_name){try{localStorage.setItem("ldv_movie_viewer_name",session.user.user_metadata.display_name)}catch(e){}renderViewerProfile()}});
 }
 function setAccountStatus(message){const el=document.getElementById("accountStatus");if(el)el.textContent=message}
 function renderAccountState(session){const signed=!!session?.user;const signOut=document.getElementById("accountSignOut");if(signOut)signOut.hidden=!signed;const email=document.getElementById("accountEmail");if(signed&&email)email.value=session.user.email||"";setAccountStatus(signed?"Masuk sebagai "+(session.user.email||"penonton LDV")+". Menyinkronkan favorit dan riwayat...":"Belum masuk. Kamu bisa masuk atau membuat akun.");if(signed)syncViewerLibrary(session.user.id);}
