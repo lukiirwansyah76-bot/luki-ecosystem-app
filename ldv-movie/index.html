@@ -53,7 +53,7 @@ header{position:sticky;top:0;z-index:10;background:#08090deF;backdrop-filter:blu
 </section>
 <section class="section wrap" id="liveCatalog">
 <div class="section-head"><div><h2>Film tersedia di LDV Movie</h2><p>Karya yang sudah disetujui dan diterbitkan oleh pengelola.</p></div></div>
-<div class="grid" id="liveGrid"><div class="source"><strong>Katalog sedang disiapkan</strong><p>Film akan muncul di sini setelah database LDV Movie dihubungkan.</p></div></div>
+<div class="section-head" style="align-items:center;flex-wrap:wrap"><input class="search" id="liveSearch" type="search" placeholder="Cari judul atau sinopsis film..." aria-label="Cari film terbit"><select class="search" id="liveCategory" aria-label="Filter kategori" style="width:auto"><option value="">Semua kategori</option><option>Animasi</option><option>Aksi</option><option>Drama</option><option>Horor</option><option>Dokumenter</option><option>Keluarga</option><option>Independen</option></select><select class="search" id="liveSort" aria-label="Urutkan film" style="width:auto"><option value="new">Terbaru</option><option value="az">Judul A–Z</option></select></div><div class="grid" id="liveGrid"><div class="source"><strong>Katalog sedang disiapkan</strong><p>Film akan muncul di sini setelah database LDV Movie dihubungkan.</p></div></div><div class="empty" id="liveEmpty">Film tidak ditemukan. Coba kata kunci atau kategori lain.</div>
 </section>
 <div id="playerModal" class="player-modal" aria-hidden="true"><div class="player-box"><div class="player-head"><strong id="playerTitle">Pemutar LDV Movie</strong><button id="closePlayer" class="btn">Tutup ✕</button></div><div id="playerStage" class="player-stage"></div><p id="playerInfo" class="player-info"></p></div></div>
 <section class="section wrap" id="sources"><div class="section-head"><div><h2>Sumber koleksi legal</h2><p>Tempat awal untuk menemukan film/video yang status penggunaannya perlu diperiksa satu per satu.</p></div></div>
@@ -83,28 +83,40 @@ function playFilm(f){
 function closePlayer(){document.getElementById("playerStage").innerHTML="";document.getElementById("playerModal").classList.remove("open");document.getElementById("playerModal").setAttribute("aria-hidden","true")}
 document.getElementById("closePlayer").addEventListener("click",closePlayer);
 document.getElementById("playerModal").addEventListener("click",e=>{if(e.target.id==="playerModal")closePlayer()});
-async function loadLiveFilms(){
- const configured=window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_");
- if(!configured||!window.supabase){liveGrid.innerHTML='<div class="source"><strong>Database belum terhubung</strong><p>Setelah konfigurasi Supabase selesai, film yang sudah diterbitkan akan tampil otomatis di sini.</p></div>';return}
- const client=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
- const {data,error}=await client.from("films").select("id,title,category,age_rating,synopsis,poster_url,playback_url,playback_type").eq("is_published",true).eq("rights_verified",true).order("created_at",{ascending:false});
- if(error){liveGrid.innerHTML='<div class="source"><strong>Katalog belum dapat dimuat</strong><p>'+String(error.message).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</p></div>';return}
- if(!data||!data.length){liveGrid.innerHTML='<div class="source"><strong>Belum ada film terbit</strong><p>Film akan muncul setelah admin memverifikasi hak tayang dan menerbitkannya.</p></div>';return}
+let liveFilms=[];
+function renderLiveFilms(){
+ const q=(document.getElementById("liveSearch")?.value||"").trim().toLowerCase();
+ const category=document.getElementById("liveCategory")?.value||"";
+ const sort=document.getElementById("liveSort")?.value||"new";
+ const filtered=liveFilms.filter(f=>(!category||String(f.category||"").toLowerCase().includes(category.toLowerCase()))&&(!q||[f.title,f.synopsis,f.category].join(" ").toLowerCase().includes(q)));
+ if(sort==="az")filtered.sort((a,b)=>String(a.title).localeCompare(String(b.title),"id"));
+ else filtered.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
  liveGrid.innerHTML="";
- data.forEach(f=>{
+ document.getElementById("liveEmpty").style.display=filtered.length?"none":"block";
+ filtered.forEach(f=>{
   const card=document.createElement("article");card.className="tile";
   const poster=document.createElement("div");poster.className="live-poster";
   const posterUrl=safeHttpUrl(f.poster_url||"");
-  if(posterUrl){const img=document.createElement("img");img.src=posterUrl;img.alt="Poster "+f.title;poster.appendChild(img)}else{poster.textContent="🎬"}
+  if(posterUrl){const img=document.createElement("img");img.src=posterUrl;img.alt="Poster "+f.title;img.loading="lazy";poster.appendChild(img)}else{poster.textContent="🎬"}
   const body=document.createElement("div");body.className="tile-body";
   const h=document.createElement("h3");h.textContent=f.title;
-  const p=document.createElement("p");p.textContent=f.synopsis||f.category;
+  const p=document.createElement("p");p.textContent=f.synopsis||f.category||"Film LDV Movie";
   const foot=document.createElement("div");foot.className="tile-foot";
   const age=document.createElement("span");age.className="age";age.textContent=f.age_rating||"";
   const btn=document.createElement("button");btn.className="smallbtn";btn.textContent="Tonton ▶";btn.addEventListener("click",()=>playFilm(f));
   foot.append(age,btn);body.append(h,p,foot);card.append(poster,body);liveGrid.appendChild(card);
  });
 }
+async function loadLiveFilms(){
+ const configured=window.LDV_CONFIG&&window.LDV_CONFIG.url&&window.LDV_CONFIG.anonKey&&!window.LDV_CONFIG.url.includes("PASTE_")&&!window.LDV_CONFIG.anonKey.includes("PASTE_");
+ if(!configured||!window.supabase){liveGrid.innerHTML='<div class="source"><strong>Database belum terhubung</strong><p>Setelah konfigurasi Supabase selesai, film yang sudah diterbitkan akan tampil otomatis di sini.</p></div>';document.getElementById("liveEmpty").style.display="none";return}
+ const client=window.supabase.createClient(window.LDV_CONFIG.url,window.LDV_CONFIG.anonKey);
+ const {data,error}=await client.from("films").select("id,title,category,age_rating,synopsis,poster_url,playback_url,playback_type,created_at").eq("is_published",true).eq("rights_verified",true).order("created_at",{ascending:false});
+ if(error){liveGrid.innerHTML='<div class="source"><strong>Katalog belum dapat dimuat</strong><p>'+String(error.message).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</p></div>';document.getElementById("liveEmpty").style.display="none";return}
+ liveFilms=data||[];
+ renderLiveFilms();
+}
+["liveSearch","liveCategory","liveSort"].forEach(id=>document.getElementById(id).addEventListener(id==="liveSearch"?"input":"change",renderLiveFilms));
 
 function apply(){const q=search.value.trim().toLowerCase();let shown=0;cards.forEach(c=>{const cat=c.dataset.category.split(" ");const okCat=active==="Semua"||cat.includes(active);const okQ=!q||(c.dataset.search+" "+c.innerText).toLowerCase().includes(q);c.style.display=okCat&&okQ?"":"none";if(okCat&&okQ)shown++});document.getElementById("empty").style.display=shown?"none":"block"}
 chips.forEach(b=>b.addEventListener("click",()=>{active=b.dataset.filter;chips.forEach(x=>x.classList.toggle("active",x===b));apply()}));search.addEventListener("input",apply);
