@@ -239,6 +239,6 @@ installButton.addEventListener("click",async()=>{
  if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==="accepted"){installButton.textContent="Menyiapkan aplikasi..."}return}
  alert("Untuk memasang LDV Movie:\n\nAndroid: buka menu ⋮ di Chrome, lalu pilih 'Instal aplikasi' atau 'Tambahkan ke layar utama'.\niPhone: buka lewat Safari, tekan Bagikan, lalu pilih 'Add to Home Screen'.");
 });
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", async () => { try { const registration = await navigator.serviceWorker.register("./sw.js"); registration.update().catch(() => {}); } catch (_) {} }); }
 </script>
 </body></html>
