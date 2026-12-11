@@ -18,6 +18,7 @@
 <div class="full"><label>Sinopsis *</label><textarea name="synopsis" required maxlength="1200"></textarea></div><div class="full"><label>Upload poster (JPG, PNG, WebP · maks. 5 MB)</label><input id="posterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="note">Poster akan disimpan di bucket publik khusus gambar. Video tidak disimpan di bucket ini.</p></div><div class="full"><label>Atau URL poster</label><input name="poster_url" type="url"></div><div class="full"><label>URL pemutar / video *</label><input name="playback_url" type="url" required></div><div class="full"><label>Catatan bukti hak tayang *</label><textarea name="rights_note" required placeholder="Sumber izin, nama pemilik hak, jenis lisensi, masa berlaku, dan batas penggunaan."></textarea></div>
 <div class="full"><label class="row"><input name="rights_verified" type="checkbox" required style="width:auto"> Hak tayang sudah diverifikasi</label><label class="row"><input name="is_published" type="checkbox" style="width:auto"> Terbitkan langsung</label></div><div class="full"><button class="primary" type="submit">Simpan film</button></div></form><p class="status" id="filmStatus"></p></div>
 <div class="panel"><h2>Daftar film</h2><div id="films"><p class="note">Memuat...</p></div></div></section>
+<section class="panel"><h2>Laporan ulasan penonton</h2><p class="note">Tinjau laporan, sembunyikan ulasan bermasalah, atau tutup laporan yang tidak terbukti.</p><div id="reviewReports"><p class="note">Memuat laporan...</p></div></section>
 <p class="status" id="globalStatus" role="status"></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js?v=2"></script>
 <script>
@@ -38,7 +39,7 @@ async function showDashboard(){
  if(error||!admin){$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");status("loginStatus","Akun berhasil masuk, tetapi belum terdaftar sebagai admin. Tambahkan UUID akun ke tabel ldv_admins melalui SQL Editor.");return}
  await refreshAll();
 }
-async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms()])}
+async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms(),loadReviewReports()])}
 async function loadSubmissions(){
  const box=$("submissions");const {data,error}=await sb.from("film_submissions").select("*").order("created_at",{ascending:false}).limit(100);
  if(error){box.innerHTML='<p class="note">Gagal memuat: '+escapeHtml(error.message)+'</p>';return}
@@ -78,6 +79,16 @@ async function reviewSubmission(id,next){
  if(error){status("globalStatus","Gagal mengubah status: "+error.message);return}
  status("globalStatus",next==="in_review"?"Pengajuan masuk Dalam Pemeriksaan.":next==="approved"?"Pengajuan disetujui setelah catatan verifikasi disimpan.":"Pengajuan ditolak dan alasannya disimpan.");
  await loadSubmissions()
+}
+
+async function loadReviewReports(){
+ const box=$("reviewReports");
+ const {data,error}=await sb.from("film_review_reports").select("id,review_id,reporter_id,reason,status,created_at,film_reviews(id,film_id,user_id,rating,review,is_hidden,films(title))").order("created_at",{ascending:false}).limit(100);
+ if(error){box.innerHTML='<p class="note">Laporan belum tersedia. Terapkan pembaruan database terlebih dahulu.</p>';return}
+ const rows=data||[];
+ box.innerHTML=rows.map(r=>{const review=r.film_reviews||{};const film=review.films||{};return '<article class="item"><strong>'+escapeHtml(film.title||"Film tidak tersedia")+'</strong><div class="meta">Alasan: '+escapeHtml(r.reason)+' · Status: '+escapeHtml(r.status)+'</div><p>'+escapeHtml(review.review||"Ulasan telah dihapus")+'</p><div class="actions">'+(review.id?'<button data-hide-review="'+review.id+'" data-hidden="'+(!review.is_hidden)+'">'+(review.is_hidden?'Tampilkan ulasan':'Sembunyikan ulasan')+'</button>':'')+(r.status==="open"?'<button data-report-status="'+r.id+'" data-status="resolved">Tandai selesai</button><button data-report-status="'+r.id+'" data-status="dismissed">Tolak laporan</button>':'')+'</div></article>'}).join("")||'<p class="note">Belum ada laporan ulasan.</p>';
+ box.querySelectorAll("[data-hide-review]").forEach(btn=>btn.addEventListener("click",async()=>{const {error}=await sb.from("film_reviews").update({is_hidden:btn.dataset.hidden==="true"}).eq("id",btn.dataset.hideReview);status("globalStatus",error?"Gagal mengubah ulasan: "+error.message:"Visibilitas ulasan diperbarui.");await loadReviewReports()}));
+ box.querySelectorAll("[data-report-status]").forEach(btn=>btn.addEventListener("click",async()=>{const {error}=await sb.from("film_review_reports").update({status:btn.dataset.status,reviewed_at:new Date().toISOString()}).eq("id",btn.dataset.reportStatus);status("globalStatus",error?"Gagal memperbarui laporan: "+error.message:"Status laporan diperbarui.");await loadReviewReports()}));
 }
 async function loadFilms(){
  const {data,error}=await sb.from("films").select("*").order("created_at",{ascending:false}).limit(100);
