@@ -16,7 +16,7 @@
 <form id="filmForm" class="grid">
 <div><label>Judul film *</label><input name="title" required maxlength="150"></div><div><label>Kategori *</label><select name="category" required><option value="">Pilih</option><option>Anak</option><option>Keluarga</option><option>Animasi</option><option>Aksi</option><option>Drama</option><option>Horor</option><option>Dokumenter</option><option>Independen</option></select></div>
 <div><label>Panduan usia *</label><select name="age_rating" required><option value="">Pilih</option><option>SU</option><option>13+</option><option>17+</option><option>21+</option></select></div><div><label>Tipe pemutar *</label><select name="playback_type"><option value="embed">Embed / player URL</option><option value="file">File video URL</option><option value="external">Tautan eksternal</option></select></div>
-<div class="full"><label>Sinopsis *</label><textarea name="synopsis" required maxlength="1200"></textarea></div><div class="full"><label>Upload poster (JPG, PNG, WebP · maks. 5 MB)</label><input id="posterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="note">Poster akan disimpan di bucket publik khusus gambar. Video tidak disimpan di bucket ini.</p></div><div class="full"><label>Atau URL poster</label><input name="poster_url" type="url"></div><div class="full"><label>URL pemutar / video *</label><input name="playback_url" type="url" required></div><div class="full"><label>Catatan bukti hak tayang *</label><textarea name="rights_note" required placeholder="Sumber izin, nama pemilik hak, jenis lisensi, masa berlaku, dan batas penggunaan."></textarea></div>
+<div class="full"><label>Sinopsis *</label><textarea name="synopsis" required maxlength="1200"></textarea></div><div class="full"><label>Upload poster (JPG, PNG, WebP · maks. 5 MB)</label><input id="posterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="note">Poster akan disimpan di bucket publik khusus gambar. Video tidak disimpan di bucket ini.</p></div><div class="full"><label>Atau URL poster</label><input name="poster_url" type="url"></div><div class="full"><label>Upload video dari HP (MP4, WebM, MOV)</label><input id="filmFile" type="file" accept="video/mp4,video/webm,video/quicktime"><p class="note">Video disimpan di bucket privat ldv-films. File hanya dapat ditonton publik setelah film diterbitkan dan hak tayangnya diverifikasi.</p></div><div class="full"><label>Atau URL pemutar / video</label><input name="playback_url" type="url" placeholder="Isi URL jika tidak mengunggah file"></div><div class="full"><label>Catatan bukti hak tayang *</label><textarea name="rights_note" required placeholder="Sumber izin, nama pemilik hak, jenis lisensi, masa berlaku, dan batas penggunaan."></textarea></div>
 <div class="full"><label class="row"><input name="rights_verified" type="checkbox" required style="width:auto"> Hak tayang sudah diverifikasi</label><label class="row"><input name="is_published" type="checkbox" style="width:auto"> Terbitkan langsung</label></div><div class="full"><button class="primary" type="submit">Simpan film</button></div></form><p class="status" id="filmStatus"></p></div>
 <div class="panel"><h2>Daftar film</h2><div id="films"><p class="note">Memuat...</p></div></div></section>
 <section class="panel"><h2>Laporan ulasan penonton</h2><p class="note">Tinjau laporan, sembunyikan ulasan bermasalah, atau tutup laporan yang tidak terbukti.</p><div id="reviewReports"><p class="note">Memuat laporan...</p></div></section>
@@ -124,7 +124,19 @@ $("loginBtn").addEventListener("click",async()=>{status("loginStatus","Memeriksa
 $("forgotBtn").addEventListener("click",async()=>{const email=$("email").value.trim();if(!email){status("loginStatus","Masukkan email akun terlebih dahulu.");return}status("loginStatus","Mengirim tautan reset password...");const redirectTo=window.location.origin+window.location.pathname+"?recovery=1";const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});status("loginStatus",error?"Gagal mengirim: "+error.message:"Jika email terdaftar, tautan reset password akan dikirim. Periksa Inbox dan Spam.")});
 $("savePasswordBtn").addEventListener("click",async()=>{const p=$("newPassword").value,c=$("confirmPassword").value;if(p.length<8){status("recoveryStatus","Password minimal 8 karakter.");return}if(p!==c){status("recoveryStatus","Kedua password belum sama.");return}status("recoveryStatus","Menyimpan password baru...");const {error}=await sb.auth.updateUser({password:p});if(error){status("recoveryStatus","Gagal: "+error.message);return}$("recoveryPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("password").value="";status("loginStatus","Password berhasil diperbarui. Silakan masuk dengan password baru.")});
 $("logoutBtn").addEventListener("click",()=>sb.auth.signOut());$("refreshBtn").addEventListener("click",refreshAll);
-$("filmForm").addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());d.rights_verified=e.currentTarget.elements.rights_verified.checked;d.is_published=e.currentTarget.elements.is_published.checked;if(!d.rights_verified){status("filmStatus","Verifikasi hak tayang wajib dilakukan.");return}const posterFile=$("posterFile").files[0];
+$("filmForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,d=Object.fromEntries(new FormData(form).entries());
+ d.rights_verified=form.elements.rights_verified.checked;d.is_published=form.elements.is_published.checked;
+ const videoFile=$("filmFile").files[0],posterFile=$("posterFile").files[0];
+ if(!d.rights_verified){status("filmStatus","Verifikasi hak tayang wajib dilakukan.");return}
+ if(!videoFile&&!String(d.playback_url||"").trim()){status("filmStatus","Pilih file video dari HP atau isi URL pemutar.");return}
+ if(videoFile){
+  const allowed=["video/mp4","video/webm","video/quicktime"];
+  if(!allowed.includes(videoFile.type)){status("filmStatus","Format video harus MP4, WebM, atau MOV.");return}
+  if(videoFile.size>2147483648){status("filmStatus","Ukuran file melebihi batas bucket 2 GB. Batas paket proyek dapat lebih kecil.");return}
+ }
+ let uploadedVideoPath=null;
  if(posterFile){
   const allowed=["image/jpeg","image/png","image/webp"];
   if(!allowed.includes(posterFile.type)||posterFile.size>5*1024*1024){status("filmStatus","Poster harus JPG, PNG, atau WebP maksimal 5 MB.");return}
@@ -135,7 +147,21 @@ $("filmForm").addEventListener("submit",async e=>{e.preventDefault();const d=Obj
   if(uploadError){status("filmStatus","Upload poster gagal: "+uploadError.message);return}
   d.poster_url=sb.storage.from("ldv-posters").getPublicUrl(path).data.publicUrl;
  }
- const {error}=await sb.from("films").insert(d);if(error){status("filmStatus","Poster mungkin sudah terunggah, tetapi data film gagal disimpan: "+error.message);return}e.currentTarget.reset();status("filmStatus","Film berhasil disimpan.");await loadFilms()});
+ if(videoFile){
+  const ext=videoFile.type==="video/mp4"?"mp4":videoFile.type==="video/webm"?"webm":"mov";
+  uploadedVideoPath=user.id+"/"+crypto.randomUUID()+"."+ext;
+  status("filmStatus","Mengunggah video ke penyimpanan LDV Movie. Jangan tutup halaman sampai selesai...");
+  const {error:videoError}=await sb.storage.from("ldv-films").upload(uploadedVideoPath,videoFile,{contentType:videoFile.type,upsert:false});
+  if(videoError){status("filmStatus","Upload video gagal: "+videoError.message);return}
+  d.playback_type="file";d.playback_url="ldv-storage://"+uploadedVideoPath;
+ }
+ const {error}=await sb.from("films").insert(d);
+ if(error){
+  if(uploadedVideoPath)await sb.storage.from("ldv-films").remove([uploadedVideoPath]);
+  status("filmStatus","Video mungkin sudah terunggah, tetapi data film gagal disimpan: "+error.message);return
+ }
+ form.reset();status("filmStatus","Film berhasil disimpan. "+(uploadedVideoPath?"Video tersimpan di penyimpanan privat.":""));await loadFilms()
+});
 init().catch(e=>status("globalStatus",e.message));
 
 let activeAdminSubmission=null,activeAdminCreator=null;
