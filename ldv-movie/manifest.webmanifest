@@ -1,14 +1,17 @@
 {
+  "id": "/luki-ecosystem-app/ldv-movie/",
   "name": "LDV Movie",
   "short_name": "LDV Movie",
-  "description": "Your World of Entertainment",
-  "start_url": "./index.html",
-  "scope": "./",
+  "description": "LDV Movie — aplikasi film dan hiburan mandiri.",
+  "start_url": "/luki-ecosystem-app/ldv-movie/index.html",
+  "scope": "/luki-ecosystem-app/ldv-movie/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#08090d",
   "theme_color": "#08090d",
   "orientation": "portrait",
+  "categories": ["entertainment", "video"],
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/luki-ecosystem-app/ldv-movie/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
