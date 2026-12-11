@@ -39,7 +39,7 @@ async function showDashboard(){
  if(error||!admin){$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");status("loginStatus","Akun berhasil masuk, tetapi belum terdaftar sebagai admin. Tambahkan UUID akun ke tabel ldv_admins melalui SQL Editor.");return}
  await refreshAll();
 }
-async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms(),loadReviewReports()])}
+async function refreshAll(){await Promise.all([loadSubmissions(),loadFilms(),loadReviewReports(),loadSubmissionMessages()])}
 async function loadSubmissions(){
  const box=$("submissions");const {data,error}=await sb.from("film_submissions").select("*").order("created_at",{ascending:false}).limit(100);
  if(error){box.innerHTML='<p class="note">Gagal memuat: '+escapeHtml(error.message)+'</p>';return}
@@ -126,4 +126,21 @@ $("filmForm").addEventListener("submit",async e=>{e.preventDefault();const d=Obj
  }
  const {error}=await sb.from("films").insert(d);if(error){status("filmStatus","Poster mungkin sudah terunggah, tetapi data film gagal disimpan: "+error.message);return}e.currentTarget.reset();status("filmStatus","Film berhasil disimpan.");await loadFilms()});
 init().catch(e=>status("globalStatus",e.message));
+
+let activeAdminSubmission=null,activeAdminCreator=null;
+async function loadSubmissionMessages(){
+ const box=$("submissionMessages");
+ const {data,error}=await sb.from("film_submission_messages").select("id,submission_id,creator_user_id,sender_id,sender_role,message,created_at,film_submissions(title,creator_name,email)").order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Pesan belum tersedia. Terapkan SQL pesan kreator terlebih dahulu. "+error.message;return}
+ const rows=data||[];
+ box.innerHTML=rows.map(m=>'<article class="item"><strong>'+escapeHtml(m.film_submissions?.title||"Pengajuan")+'</strong><div class="meta">'+escapeHtml(m.film_submissions?.creator_name||"Kreator")+' · '+(m.sender_role==="admin"?"Admin":"Kreator")+' · '+new Date(m.created_at).toLocaleString("id-ID")+'</div><p>'+escapeHtml(m.message)+'</p><button data-reply-submission="'+m.submission_id+'" data-reply-creator="'+m.creator_user_id+'">Balas percakapan</button></article>').join("")||'<p class="note">Belum ada pesan dari kreator.</p>';
+ box.querySelectorAll("[data-reply-submission]").forEach(btn=>btn.addEventListener("click",()=>{activeAdminSubmission=btn.dataset.replySubmission;activeAdminCreator=btn.dataset.replyCreator;$("adminMessageComposer").classList.remove("hidden");$("adminMessageStatus").textContent="Membalas: "+btn.closest("article").querySelector("strong").textContent;}));
+}
+$("adminSendMessage").addEventListener("click",async()=>{
+ const input=$("adminMessageInput"),message=input.value.trim();if(!message||!activeAdminSubmission||!activeAdminCreator)return;
+ const btn=$("adminSendMessage");btn.disabled=true;
+ const {error}=await sb.from("film_submission_messages").insert({submission_id:activeAdminSubmission,creator_user_id:activeAdminCreator,sender_id:user.id,sender_role:"admin",message});
+ btn.disabled=false;$("adminMessageStatus").textContent=error?"Gagal mengirim: "+error.message:"Balasan terkirim.";
+ if(!error){input.value="";await loadSubmissionMessages()}
+});
 </script></body></html>
