@@ -915,3 +915,77 @@ with check (
     where s.id = submission_id and s.creator_user_id = creator_user_id
   )
 );
+
+
+-- In-app notifications for creators and admins.
+create table if not exists public.ldv_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  submission_id uuid references public.film_submissions(id) on delete cascade,
+  event_type text not null check (event_type in ('status_changed','creator_message','admin_message')),
+  title text not null,
+  body text not null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists ldv_notifications_recipient_created_idx
+  on public.ldv_notifications(recipient_id, created_at desc);
+alter table public.ldv_notifications enable row level security;
+drop policy if exists "Users read their own LDV notifications" on public.ldv_notifications;
+create policy "Users read their own LDV notifications"
+on public.ldv_notifications for select to authenticated
+using (recipient_id = auth.uid());
+drop policy if exists "Users mark their own LDV notifications read" on public.ldv_notifications;
+create policy "Users mark their own LDV notifications read"
+on public.ldv_notifications for update to authenticated
+using (recipient_id = auth.uid())
+with check (recipient_id = auth.uid());
+
+create or replace function public.ldv_notify_submission_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.status is distinct from old.status and new.creator_user_id is not null then
+    insert into public.ldv_notifications(recipient_id,submission_id,event_type,title,body)
+    values(new.creator_user_id,new.id,'status_changed','Status pengajuan diperbarui',
+      'Pengajuan "' || new.title || '" kini berstatus: ' || new.status || '.');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists ldv_submission_status_notification on public.film_submissions;
+create trigger ldv_submission_status_notification
+after update of status on public.film_submissions
+for each row execute function public.ldv_notify_submission_status();
+
+create or replace function public.ldv_notify_submission_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_title text;
+begin
+  select title into v_title from public.film_submissions where id = new.submission_id;
+  if new.sender_role = 'creator' then
+    insert into public.ldv_notifications(recipient_id,submission_id,event_type,title,body)
+    select user_id,new.submission_id,'creator_message','Pesan baru dari kreator',
+      'Ada pesan baru terkait pengajuan "' || coalesce(v_title,'film') || '".'
+    from public.ldv_admins
+    where user_id <> new.sender_id;
+  elsif new.sender_role = 'admin' then
+    insert into public.ldv_notifications(recipient_id,submission_id,event_type,title,body)
+    values(new.creator_user_id,new.submission_id,'admin_message','Balasan dari tim LDV Movie',
+      'Tim membalas percakapan pengajuan "' || coalesce(v_title,'film') || '".');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists ldv_submission_message_notification on public.film_submission_messages;
+create trigger ldv_submission_message_notification
+after insert on public.film_submission_messages
+for each row execute function public.ldv_notify_submission_message();
