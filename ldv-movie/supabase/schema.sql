@@ -837,3 +837,31 @@ create policy "Admins can manage review reports"
 on public.film_review_reports for all to authenticated
 using (public.is_ldv_admin())
 with check (public.is_ldv_admin());
+
+
+-- Creator account ownership and private submission tracking.
+alter table public.film_submissions
+  add column if not exists creator_user_id uuid references auth.users(id) on delete set null;
+
+create index if not exists film_submissions_creator_created_idx
+  on public.film_submissions(creator_user_id, created_at desc);
+
+drop policy if exists "Anyone can submit a film for review" on public.film_submissions;
+create policy "Signed-in creators can submit their own work"
+on public.film_submissions
+for insert to authenticated
+with check (
+  creator_user_id = auth.uid()
+  and ownership_confirmed = true
+  and permission_confirmed = true
+  and contact_confirmed = true
+  and rights_statement_accepted = true
+  and rights_statement is not null
+  and char_length(btrim(rights_statement)) >= 80
+);
+
+drop policy if exists "Creators can read their own submissions" on public.film_submissions;
+create policy "Creators can read their own submissions"
+on public.film_submissions
+for select to authenticated
+using (creator_user_id = auth.uid());
