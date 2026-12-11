@@ -118,7 +118,8 @@ async function loadMySubmissions(){
  document.getElementById("creatorProfile").innerHTML="<strong>"+escapeCreatorHtml(user.email||"Kreator LDV Movie")+"</strong><br><span class=hint>Bergabung: "+(user.created_at?new Date(user.created_at).toLocaleDateString("id-ID"):"-")+"</span>";
  const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent="Belum dapat memuat status: "+error.message;return}
- const rows=data||[],count=s=>rows.filter(x=>x.status===s).length;\n await loadCreatorNotifications();
+ const rows=data||[],count=s=>rows.filter(x=>x.status===s).length;
+ await loadCreatorNotifications();
  document.getElementById("creatorTotal").textContent=rows.length;
  document.getElementById("creatorPending").textContent=count("pending")+count("in_review");
  document.getElementById("creatorApproved").textContent=count("approved");
