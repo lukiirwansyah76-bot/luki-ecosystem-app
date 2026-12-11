@@ -40,7 +40,7 @@
 <div class="notice"><strong id="creatorRejected">0</strong><br>Perlu perbaikan / ditolak</div>
 </div>
 <div class="notice" id="creatorUpdates" role="status" hidden></div>
-<h2>Riwayat pengajuan</h2>
+<h2>Pesan dengan tim LDV Movie</h2><p class="hint">Pilih salah satu pengajuan untuk membuka percakapan pribadi dengan tim.</p><div id="creatorMessageThreads"><p class="hint">Masuk dan muat pengajuan untuk melihat pesan.</p></div><div id="creatorMessagePanel" hidden><div id="creatorMessageHistory" class="notice"></div><label for="creatorMessageInput">Pesan kamu</label><textarea id="creatorMessageInput" maxlength="3000" placeholder="Tulis pesan untuk tim LDV Movie..."></textarea><button type="button" id="creatorSendMessage">Kirim pesan</button><p class="hint" id="creatorMessageStatus" role="status"></p></div>\n<h2>Riwayat pengajuan</h2>
 <div id="mySubmissions"><p class="hint">Masuk untuk melihat pengajuan.</p></div>
 <button type="button" id="refreshMySubmissions">Muat ulang status</button>
 </section>
@@ -110,6 +110,10 @@ async function loadMySubmissions(){
  document.getElementById("creatorApproved").textContent=count("approved");
  document.getElementById("creatorRejected").textContent=count("rejected");
  const labels={pending:"Menunggu pemeriksaan",in_review:"Sedang diperiksa",approved:"Disetujui",rejected:"Ditolak"};
+ const threadBox=document.getElementById("creatorMessageThreads");
+ threadBox.innerHTML=rows.map(x=>'<button type="button" data-message-thread="'+x.id+'" style="margin:5px">'+escapeCreatorHtml(x.title)+'</button>').join("")||'<p class="hint">Belum ada pengajuan untuk percakapan.</p>';
+ threadBox.querySelectorAll("[data-message-thread]").forEach(btn=>btn.addEventListener("click",()=>openCreatorMessages(btn.dataset.messageThread,rows.find(x=>x.id===btn.dataset.messageThread)?.title||"Pengajuan")));
+
  const key="ldv_creator_status_"+user.id;const current=rows.map(x=>x.id+":"+x.status+":"+String(x.reviewed_at||"")).join("|");
  let previous=null;try{previous=localStorage.getItem(key)}catch(_){}
  const update=document.getElementById("creatorUpdates");
@@ -121,6 +125,28 @@ async function loadMySubmissions(){
  try{localStorage.setItem(key,current)}catch(_){}
  box.innerHTML=rows.map(x=>'<article style="border-top:1px solid var(--line);padding:12px 0"><strong>'+escapeCreatorHtml(x.title)+'</strong><p class="hint">Status: '+(labels[x.status]||x.status)+' · Diajukan '+new Date(x.created_at).toLocaleDateString("id-ID")+(x.reviewed_at?' · Ditinjau '+new Date(x.reviewed_at).toLocaleDateString("id-ID"):'')+'</p>'+(x.admin_note?'<p class="hint">Catatan tim: '+escapeCreatorHtml(x.admin_note)+'</p>':'')+'</article>').join("")||'<p class="hint">Belum ada pengajuan dari akun ini.</p>';
 }
+let activeCreatorSubmission=null;
+async function openCreatorMessages(id,title){
+ activeCreatorSubmission=id;document.getElementById("creatorMessagePanel").hidden=false;
+ document.getElementById("creatorMessageStatus").textContent="Percakapan: "+title;
+ await loadCreatorMessages();
+}
+async function loadCreatorMessages(){
+ if(!activeCreatorSubmission||!creatorSession?.user)return;
+ const box=document.getElementById("creatorMessageHistory");box.textContent="Memuat pesan...";
+ const {data,error}=await db.from("film_submission_messages").select("id,sender_id,sender_role,message,created_at").eq("submission_id",activeCreatorSubmission).order("created_at",{ascending:true}).limit(100);
+ if(error){box.textContent="Pesan belum tersedia. Terapkan SQL pesan kreator terlebih dahulu. "+error.message;return}
+ box.innerHTML=(data||[]).map(m=>'<p><strong>'+(m.sender_role==="admin"?"Tim LDV Movie":"Kamu")+'</strong> · <span class="hint">'+new Date(m.created_at).toLocaleString("id-ID")+'</span><br>'+escapeCreatorHtml(m.message)+'</p>').join("")||"Belum ada pesan. Kamu bisa memulai percakapan.";
+}
+document.getElementById("creatorSendMessage").addEventListener("click",async()=>{
+ const input=document.getElementById("creatorMessageInput"),message=input.value.trim();
+ if(!message||!activeCreatorSubmission||!creatorSession?.user)return;
+ const btn=document.getElementById("creatorSendMessage");btn.disabled=true;
+ const {error}=await db.from("film_submission_messages").insert({submission_id:activeCreatorSubmission,creator_user_id:creatorSession.user.id,sender_id:creatorSession.user.id,sender_role:"creator",message});
+ btn.disabled=false;
+ document.getElementById("creatorMessageStatus").textContent=error?"Gagal mengirim: "+error.message:"Pesan terkirim.";
+ if(!error){input.value="";await loadCreatorMessages()}
+});
 async function creatorAuth(mode){
  if(!db){authStatus.textContent="Backend belum dikonfigurasi.";return}
  const email=document.getElementById("creatorAuthEmail").value.trim();
