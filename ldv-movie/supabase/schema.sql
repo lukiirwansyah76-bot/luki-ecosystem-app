@@ -702,3 +702,32 @@ for delete to authenticated using (
 
 -- After signing up the owner in Supabase Auth, run:
 -- insert into public.ldv_admins (user_id) values ('PASTE_AUTH_USER_UUID_HERE');
+
+
+-- Viewer ratings and reviews. Apply this schema in the Supabase SQL Editor.
+create table if not exists public.film_reviews (
+  id uuid primary key default gen_random_uuid(),
+  film_id uuid not null references public.films(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  rating smallint not null check (rating between 1 and 5),
+  review text not null check (char_length(btrim(review)) between 10 and 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint film_reviews_one_per_viewer unique (film_id, user_id)
+);
+create index if not exists film_reviews_film_created_idx
+  on public.film_reviews(film_id, created_at desc);
+alter table public.film_reviews enable row level security;
+drop policy if exists "Public can read film reviews" on public.film_reviews;
+create policy "Public can read film reviews" on public.film_reviews
+  for select to anon, authenticated using (true);
+drop policy if exists "Viewers can add their own film review" on public.film_reviews;
+create policy "Viewers can add their own film review" on public.film_reviews
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Viewers can edit their own film review" on public.film_reviews;
+create policy "Viewers can edit their own film review" on public.film_reviews
+  for update to authenticated using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+drop policy if exists "Viewers can delete their own film review" on public.film_reviews;
+create policy "Viewers can delete their own film review" on public.film_reviews
+  for delete to authenticated using (auth.uid() = user_id);
