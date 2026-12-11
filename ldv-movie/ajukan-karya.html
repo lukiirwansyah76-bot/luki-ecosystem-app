@@ -62,6 +62,9 @@
 <label for="video">Atau tautan video / screener</label><input id="video" name="video" type="url" placeholder="https://...">
 <p class="hint">Pilih salah satu: upload file video atau isi tautan screener. Jangan isi keduanya.</p>
 <label for="poster">Tautan poster / thumbnail (opsional)</label><input id="poster" name="poster" type="url" placeholder="https://...">
+<label for="source_type">Jenis sumber video *</label><select id="source_type" name="source_type" required><option value="">Pilih jenis sumber</option><option value="original">Karya orisinal milik sendiri</option><option value="authorized_edit">Video editan dengan izin tertulis pemilik</option><option value="open_license_edit">Video editan berlisensi terbuka</option><option value="public_domain_edit">Materi domain publik (bukti status wajib)</option></select>
+<label for="source_url">Tautan postingan / sumber asli *</label><input id="source_url" name="source_url" type="url" required placeholder="https://facebook.com/... atau https://tiktok.com/...">
+<p class="hint">Untuk video editan, masukkan tautan postingan asal. Video yang dapat dilihat atau diunduh publik tidak otomatis boleh digunakan ulang. Cantumkan izin tertulis atau lisensi yang mengizinkan pengeditan dan penayangan ulang.</p>
 <h2>2. Hak cipta dan lisensi</h2>
 <div class="grid">
 <div><label for="rights">Status hak atas karya *</label><select id="rights" name="rights" required><option value="">Pilih status</option><option>Saya pemilik penuh karya</option><option>Saya mendapat kuasa tertulis dari pemilik</option><option>Karya menggunakan lisensi terbuka</option><option>Status hak belum jelas</option></select></div>
@@ -198,6 +201,7 @@ document.getElementById("submission").addEventListener("submit",async function(e
   title:String(d.get("title")).trim(),category:String(d.get("category")),
   age_rating:String(d.get("age")),synopsis:String(d.get("synopsis")).trim(),
   video_url:String(d.get("video")).trim(),poster_url:String(d.get("poster")||"").trim()||null,
+  source_type:String(d.get("source_type")),source_url:String(d.get("source_url")||"").trim(),
   rights_status:String(d.get("rights")),license_type:String(d.get("license")),
   proof_url:String(d.get("proof")||"").trim()||null,
   rights_statement:String(d.get("rights_statement")||"").trim(),rights_statement_accepted:d.has("rights_statement_accepted"),rights_statement_accepted_at:new Date().toISOString(),
@@ -240,7 +244,7 @@ document.getElementById("submission").addEventListener("submit",async function(e
   }finally{submitBtn.disabled=false;submitBtn.textContent="Daftar & kirim karya";}
   return;
  }
- const fields=["creator","email","title","category","age","synopsis","video","poster","rights","license","proof","rights_statement"];
+ const fields=["creator","email","title","category","age","synopsis","video","poster","source_type","source_url","rights","license","proof","rights_statement"];
  const lines=fields.map(k=>k.toUpperCase()+": "+(d.get(k)||"-"));
  lines.push("PERNYATAAN: Seluruh kotak persetujuan telah dicentang.");
  const subject=encodeURIComponent("Pengajuan Karya LDV Movie - "+d.get("title"));
