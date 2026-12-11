@@ -40,7 +40,7 @@
 <div class="notice"><strong id="creatorRejected">0</strong><br>Perlu perbaikan / ditolak</div>
 </div>
 <div class="notice" id="creatorUpdates" role="status" hidden></div>
-<h2>Pesan dengan tim LDV Movie</h2><p class="hint">Pilih salah satu pengajuan untuk membuka percakapan pribadi dengan tim.</p><div id="creatorMessageThreads"><p class="hint">Masuk dan muat pengajuan untuk melihat pesan.</p></div><div id="creatorMessagePanel" hidden><div id="creatorMessageHistory" class="notice"></div><label for="creatorMessageInput">Pesan kamu</label><textarea id="creatorMessageInput" maxlength="3000" placeholder="Tulis pesan untuk tim LDV Movie..."></textarea><button type="button" id="creatorSendMessage">Kirim pesan</button><p class="hint" id="creatorMessageStatus" role="status"></p></div>\n<h2>Riwayat pengajuan</h2>
+<h2>Pesan dengan tim LDV Movie</h2><p class="hint">Pilih salah satu pengajuan untuk membuka percakapan pribadi dengan tim.</p><div id="creatorMessageThreads"><p class="hint">Masuk dan muat pengajuan untuk melihat pesan.</p></div><div id="creatorMessagePanel" hidden><div id="creatorMessageHistory" class="notice"></div><label for="creatorMessageInput">Pesan kamu</label><textarea id="creatorMessageInput" maxlength="3000" placeholder="Tulis pesan untuk tim LDV Movie..."></textarea><button type="button" id="creatorSendMessage">Kirim pesan</button><p class="hint" id="creatorMessageStatus" role="status"></p></div>\n<h2>Notifikasi</h2><div class="notice" id="creatorNotificationList">Masuk untuk melihat notifikasi.</div><button type="button" id="creatorMarkNotifications">Tandai semua dibaca</button><p class="hint" id="creatorNotificationStatus" role="status"></p>\n<h2>Riwayat pengajuan</h2>
 <div id="mySubmissions"><p class="hint">Masuk untuk melihat pengajuan.</p></div>
 <button type="button" id="refreshMySubmissions">Muat ulang status</button>
 </section>
@@ -97,6 +97,20 @@ function renderCreatorAuth(){
 function escapeCreatorHtml(value){
  return String(value??"").replace(/[&<>]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch]));
 }
+async function loadCreatorNotifications(){
+ if(!db||!creatorSession?.user)return;
+ const box=document.getElementById("creatorNotificationList");
+ const {data,error}=await db.from("ldv_notifications").select("id,title,body,event_type,created_at,read_at").eq("recipient_id",creatorSession.user.id).order("created_at",{ascending:false}).limit(30);
+ if(error){box.textContent="Notifikasi belum tersedia. Terapkan SQL pusat notifikasi. "+error.message;return}
+ const rows=data||[],unread=rows.filter(x=>!x.read_at).length;
+ box.innerHTML='<strong>'+unread+' belum dibaca</strong>'+ (rows.map(n=>'<article style="border-top:1px solid var(--line);padding:10px 0;opacity:'+(n.read_at?'.7':'1')+'"><strong>'+escapeCreatorHtml(n.title)+'</strong><p class="hint">'+escapeCreatorHtml(n.body)+'</p><span class="hint">'+new Date(n.created_at).toLocaleString("id-ID")+'</span></article>').join("")||'<p class="hint">Belum ada notifikasi.</p>');
+}
+document.getElementById("creatorMarkNotifications").addEventListener("click",async()=>{
+ if(!creatorSession?.user)return;
+ const {error}=await db.from("ldv_notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",creatorSession.user.id).is("read_at",null);
+ document.getElementById("creatorNotificationStatus").textContent=error?"Gagal memperbarui: "+error.message:"Notifikasi ditandai sudah dibaca.";
+ await loadCreatorNotifications();
+});
 async function loadMySubmissions(){
  if(!db||!creatorSession?.user)return;
  const box=document.getElementById("mySubmissions");box.textContent="Memuat pengajuan...";
@@ -104,7 +118,7 @@ async function loadMySubmissions(){
  document.getElementById("creatorProfile").innerHTML="<strong>"+escapeCreatorHtml(user.email||"Kreator LDV Movie")+"</strong><br><span class=hint>Bergabung: "+(user.created_at?new Date(user.created_at).toLocaleDateString("id-ID"):"-")+"</span>";
  const {data,error}=await db.from("film_submissions").select("id,title,status,admin_note,created_at,reviewed_at").eq("creator_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent="Belum dapat memuat status: "+error.message;return}
- const rows=data||[],count=s=>rows.filter(x=>x.status===s).length;
+ const rows=data||[],count=s=>rows.filter(x=>x.status===s).length;\n await loadCreatorNotifications();
  document.getElementById("creatorTotal").textContent=rows.length;
  document.getElementById("creatorPending").textContent=count("pending")+count("in_review");
  document.getElementById("creatorApproved").textContent=count("approved");
