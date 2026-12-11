@@ -57,8 +57,10 @@
 <div><label for="age">Panduan usia *</label><select id="age" name="age" required><option value="">Pilih panduan usia</option><option>Semua Umur</option><option>13+</option><option>17+</option><option>21+</option><option>Belum diklasifikasikan</option></select></div>
 </div>
 <label for="synopsis">Sinopsis singkat *</label><textarea id="synopsis" name="synopsis" required maxlength="1200" placeholder="Ceritakan isi karya, durasi, bahasa, dan informasi penting lainnya."></textarea>
-<label for="video">Tautan video / screener *</label><input id="video" name="video" type="url" required placeholder="https://...">
-<p class="hint">Gunakan tautan yang dapat ditinjau. Atur akses sesuai kebutuhan dan jangan kirim kata sandi melalui formulir ini.</p>
+<label for="videoFile">Upload video dari HP (MP4, WebM, MOV · maksimal 2 GB)</label><input id="videoFile" name="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+<p class="hint">Pilih video langsung dari Galeri/File di Android. File disimpan privat dan hanya tim LDV Movie yang dapat memeriksanya. Upload bergantung pada kuota penyimpanan dan koneksi internet.</p>
+<label for="video">Atau tautan video / screener</label><input id="video" name="video" type="url" placeholder="https://...">
+<p class="hint">Pilih salah satu: upload file video atau isi tautan screener. Jangan isi keduanya.</p>
 <label for="poster">Tautan poster / thumbnail (opsional)</label><input id="poster" name="poster" type="url" placeholder="https://...">
 <h2>2. Hak cipta dan lisensi</h2>
 <div class="grid">
@@ -192,7 +194,7 @@ document.getElementById("submission").addEventListener("submit",async function(e
  const submitBtn=document.getElementById("submitBtn");
  if(submitBtn.disabled)return;
  const payload={
-  creator_name:String(d.get("creator")).trim(),email:String(d.get("email")).trim(),
+  creator_user_id:creatorSession?.user?.id,creator_name:String(d.get("creator")).trim(),email:String(d.get("email")).trim(),
   title:String(d.get("title")).trim(),category:String(d.get("category")),
   age_rating:String(d.get("age")),synopsis:String(d.get("synopsis")).trim(),
   video_url:String(d.get("video")).trim(),poster_url:String(d.get("poster")||"").trim()||null,
@@ -202,17 +204,39 @@ document.getElementById("submission").addEventListener("submit",async function(e
   ownership_confirmed:d.has("ownership"),permission_confirmed:d.has("permission"),contact_confirmed:d.has("contact")
  };
  if(db){
+  const file=document.getElementById("videoFile").files[0];
+  const link=String(d.get("video")||"").trim();
+  if(!creatorSession?.user){statusEl.textContent="Silakan masuk kembali sebelum mengirim karya.";return}
+  if((!file&&!link)||(file&&link)){statusEl.textContent="Pilih upload video atau tautan screener saja.";return}
+  if(file){
+   const allowed=["video/mp4","video/webm","video/quicktime"];
+   if(!allowed.includes(file.type)||file.size>2*1024*1024*1024){statusEl.textContent="Format harus MP4, WebM, atau MOV dan ukuran maksimal 2 GB.";return}
+  }
   submitBtn.disabled=true;submitBtn.textContent="Mengirim...";
-  statusEl.textContent="Memeriksa tautan dan mengirim pengajuan ke LDV Movie...";
+  let uploadedPath=null;
   try{
+   if(file){
+    const ext=file.type==="video/mp4"?"mp4":file.type==="video/webm"?"webm":"mov";
+    uploadedPath=creatorSession.user.id+"/"+crypto.randomUUID()+"."+ext;
+    statusEl.textContent="Mengunggah video privat dari HP... Jangan tutup halaman sampai selesai.";
+    const {error:uploadError}=await db.storage.from("ldv-films").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    payload.video_url="ldv-storage://"+uploadedPath;
+   }
+   statusEl.textContent="Mengirim data pengajuan ke antrean review...";
    const {error}=await db.from("film_submissions").insert(payload);
    if(error){
+    if(uploadedPath)await db.storage.from("ldv-films").remove([uploadedPath]);
     const duplicate=String(error.message||"").includes("DUPLICATE_VIDEO_URL")||String(error.message||"").toLowerCase().includes("film_submissions_unique_primary_video");
-    statusEl.textContent=duplicate?"Video dengan tautan ini sudah pernah diajukan. Pengajuan duplikat ditolak otomatis. Periksa kembali daftar pengajuan kamu.":"Pengajuan belum tersimpan: "+error.message;
+    statusEl.textContent=duplicate?"Video dengan tautan ini sudah pernah diajukan.":"Pengajuan belum tersimpan: "+error.message;
     return;
    }
-   statusEl.textContent="Pengajuan berhasil diterima dan masuk antrean pemeriksaan. Film belum tayang sampai hak dan lisensinya diverifikasi.";
+   statusEl.textContent="Berhasil dikirim. Video tersimpan privat dan menunggu pemeriksaan admin; belum dapat ditonton publik.";
    this.reset();
+   await loadMySubmissions();
+  }catch(error){
+   if(uploadedPath)await db.storage.from("ldv-films").remove([uploadedPath]);
+   statusEl.textContent="Upload/pengajuan gagal: "+(error.message||"Periksa koneksi dan coba lagi.");
   }finally{submitBtn.disabled=false;submitBtn.textContent="Daftar & kirim karya";}
   return;
  }
