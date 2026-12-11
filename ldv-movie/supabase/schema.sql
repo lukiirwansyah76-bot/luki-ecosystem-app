@@ -865,3 +865,53 @@ create policy "Creators can read their own submissions"
 on public.film_submissions
 for select to authenticated
 using (creator_user_id = auth.uid());
+
+
+-- Secure two-way messages between a creator and LDV Movie admins.
+create table if not exists public.film_submission_messages (
+  id uuid primary key default gen_random_uuid(),
+  submission_id uuid not null references public.film_submissions(id) on delete cascade,
+  creator_user_id uuid not null references auth.users(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  sender_role text not null check (sender_role in ('creator','admin')),
+  message text not null check (char_length(btrim(message)) between 1 and 3000),
+  created_at timestamptz not null default now()
+);
+create index if not exists film_submission_messages_thread_idx
+  on public.film_submission_messages(submission_id, created_at);
+
+alter table public.film_submission_messages enable row level security;
+drop policy if exists "Creators and admins can read submission messages" on public.film_submission_messages;
+create policy "Creators and admins can read submission messages"
+on public.film_submission_messages for select to authenticated
+using (
+  public.is_ldv_admin()
+  or (creator_user_id = auth.uid() and exists (
+    select 1 from public.film_submissions s
+    where s.id = submission_id and s.creator_user_id = auth.uid()
+  ))
+);
+drop policy if exists "Creators can send messages on own submissions" on public.film_submission_messages;
+create policy "Creators can send messages on own submissions"
+on public.film_submission_messages for insert to authenticated
+with check (
+  sender_role = 'creator'
+  and sender_id = auth.uid()
+  and creator_user_id = auth.uid()
+  and exists (
+    select 1 from public.film_submissions s
+    where s.id = submission_id and s.creator_user_id = auth.uid()
+  )
+);
+drop policy if exists "Admins can send messages" on public.film_submission_messages;
+create policy "Admins can send messages"
+on public.film_submission_messages for insert to authenticated
+with check (
+  sender_role = 'admin'
+  and sender_id = auth.uid()
+  and public.is_ldv_admin()
+  and exists (
+    select 1 from public.film_submissions s
+    where s.id = submission_id and s.creator_user_id = creator_user_id
+  )
+);
