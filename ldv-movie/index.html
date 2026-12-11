@@ -168,7 +168,7 @@ async function syncViewerLibrary(userId){
   const mergedHistory=[...historyMap.values()].sort((a,b)=>new Date(b.watched_at||0)-new Date(a.watched_at||0)).slice(0,50);
   localStorage.setItem("ldv_movie_favorites",JSON.stringify(mergedFavs));
   localStorage.setItem("ldv_movie_history",JSON.stringify(mergedHistory));
-  const rows=[...mergedFavs.map(id=>({user_id:userId,item_type:"favorite",film_id:id,data:{}})),...mergedHistory.map(item=>({user_id:userId,item_type:"history",film_id:String(item.id),data:{id:String(item.id),title:item.title||"",category:item.category||"",age_rating:item.age_rating||"",poster_url:item.poster_url||"",synopsis:item.synopsis||"",watched_at:item.watched_at||new Date().toISOString()}}))];
+  const rows=[...mergedFavs.map(id=>({user_id:userId,item_type:"favorite",film_id:id,data:{}})),...mergedHistory.map(item=>({user_id:userId,item_type:"history",film_id:String(item.id),data:{id:String(item.id),title:item.title||"",category:item.category||"",age_rating:item.age_rating||"",poster_url:item.poster_url||"",synopsis:item.synopsis||"",watched_at:item.watched_at||new Date().toISOString(),position:Number(item.position)||0,duration:Number(item.duration)||0}}))];
   if(rows.length){const {error:upsertError}=await ldvAuthClient.from("viewer_library").upsert(rows,{onConflict:"user_id,item_type,film_id"});if(upsertError)throw upsertError}
   renderViewerProfile();renderLiveFilms();if(typeof renderHighlights==="function")renderHighlights();
   setAccountStatus("Akun aktif. Favorit dan riwayat sudah disinkronkan ke cloud.");const note=document.getElementById("profileStorageNote");if(note)note.textContent="Akun cloud aktif. Favorit dan riwayat tersinkron dengan akun ini dan dapat diakses di perangkat lain saat masuk.";
@@ -196,6 +196,7 @@ function savePlaybackProgress(f,currentTime,duration){
   localStorage.setItem("ldv_movie_history",JSON.stringify(next.slice(0,50)));
   if(typeof renderViewerProfile==="function")renderViewerProfile();
   if(typeof renderContinueWatching==="function")renderContinueWatching();
+  ldvAuthClient?.auth.getUser().then(({data})=>{if(data.user)saveViewerLibraryItem("history",id,updated,data.user.id)});
  }catch(e){}
 }
 function renderHighlightCards(targetId,items,label){
