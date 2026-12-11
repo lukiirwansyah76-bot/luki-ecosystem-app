@@ -26,4 +26,7 @@ jobs:
             echo "::error::GitHub secret SUPABASE_DB_URL belum diatur."
             exit 1
           fi
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ldv-movie/supabase/migrations/20261211_creator_messaging_security.sql
+          for migration in ldv-movie/supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
