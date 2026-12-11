@@ -989,3 +989,30 @@ drop trigger if exists ldv_submission_message_notification on public.film_submis
 create trigger ldv_submission_message_notification
 after insert on public.film_submission_messages
 for each row execute function public.ldv_notify_submission_message();
+
+
+-- LDV Movie security hardening: keep privileged tables server-controlled.
+-- Admin membership can only be changed through the Supabase SQL dashboard.
+revoke all on table public.ldv_admins from anon, authenticated;
+grant select on table public.ldv_admins to authenticated;
+
+-- Messages are append-only from the application; no client-side edits/deletes.
+revoke all on table public.film_submission_messages from anon;
+revoke update, delete, truncate, references, trigger on table public.film_submission_messages from authenticated;
+grant select, insert on table public.film_submission_messages to authenticated;
+
+-- Notifications are created only by trusted database triggers.
+-- A signed-in user can read their own rows and update only the read_at column.
+revoke all on table public.ldv_notifications from anon;
+revoke insert, delete, truncate, references, trigger on table public.ldv_notifications from authenticated;
+revoke update on table public.ldv_notifications from authenticated;
+grant select on table public.ldv_notifications to authenticated;
+grant update (read_at) on table public.ldv_notifications to authenticated;
+
+-- Submission creation and review require an authenticated account.
+-- Row-level policies still decide which creator/admin can access each row.
+revoke all on table public.film_submissions from anon;
+grant select, insert, update on table public.film_submissions to authenticated;
+revoke delete on table public.film_submissions from authenticated;
+
+-- Never allow browser roles to add or remove admin identities.
