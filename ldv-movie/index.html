@@ -81,7 +81,7 @@ function initViewerAuth(){
  ldvAuthClient.auth.onAuthStateChange((_event,session)=>{renderAccountState(session);if(session?.user?.user_metadata?.display_name){try{localStorage.setItem("ldv_movie_viewer_name",session.user.user_metadata.display_name)}catch(e){}renderViewerProfile()}});
 }
 function setAccountStatus(message){const el=document.getElementById("accountStatus");if(el)el.textContent=message}
-function renderAccountState(session){const signed=!!session?.user;const signOut=document.getElementById("accountSignOut");if(signOut)signOut.hidden=!signed;const email=document.getElementById("accountEmail");if(signed&&email)email.value=session.user.email||"";setAccountStatus(signed?"Masuk sebagai "+(session.user.email||"penonton LDV")+". Profil akun tersimpan online.":"Belum masuk. Kamu bisa masuk atau membuat akun.");}
+function renderAccountState(session){const signed=!!session?.user;const signOut=document.getElementById("accountSignOut");if(signOut)signOut.hidden=!signed;const email=document.getElementById("accountEmail");if(signed&&email)email.value=session.user.email||"";setAccountStatus(signed?"Masuk sebagai "+(session.user.email||"penonton LDV")+". Menyinkronkan favorit dan riwayat...":"Belum masuk. Kamu bisa masuk atau membuat akun.");if(signed)syncViewerLibrary(session.user.id);}
 async function viewerAuth(action){
  if(!ldvAuthClient){setAccountStatus("Layanan akun belum tersedia. Coba muat ulang halaman.");return}
  const email=document.getElementById("accountEmail").value.trim();const password=document.getElementById("accountPassword").value;
@@ -118,9 +118,37 @@ document.getElementById("fullscreenPlayer").addEventListener("click",()=>{const 
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("playerModal").classList.contains("open"))closePlayer()});
 document.getElementById("playerModal").addEventListener("click",e=>{if(e.target.id==="playerModal")closePlayer()});
 let liveFilms=[];
+let cloudSyncBusy=false;
+async function syncViewerLibrary(userId){
+ if(!ldvAuthClient||!userId||cloudSyncBusy)return;cloudSyncBusy=true;
+ try{
+  const {data,error}=await ldvAuthClient.from("viewer_library").select("item_type,film_id,data").eq("user_id",userId);
+  if(error)throw error;
+  const remote=data||[];
+  const localFavs=getFavoriteIds();const localHistory=getWatchHistory();
+  const remoteFavs=remote.filter(x=>x.item_type==="favorite").map(x=>String(x.film_id));
+  const mergedFavs=[...new Set([...remoteFavs,...localFavs])];
+  const historyMap=new Map();remote.filter(x=>x.item_type==="history").forEach(x=>historyMap.set(String(x.film_id),x.data||{}));localHistory.forEach(x=>historyMap.set(String(x.id),x));
+  const mergedHistory=[...historyMap.values()].sort((a,b)=>new Date(b.watched_at||0)-new Date(a.watched_at||0)).slice(0,50);
+  localStorage.setItem("ldv_movie_favorites",JSON.stringify(mergedFavs));
+  localStorage.setItem("ldv_movie_history",JSON.stringify(mergedHistory));
+  const rows=[...mergedFavs.map(id=>({user_id:userId,item_type:"favorite",film_id:id,data:{}})),...mergedHistory.map(item=>({user_id:userId,item_type:"history",film_id:String(item.id),data:{id:String(item.id),title:item.title||"",category:item.category||"",age_rating:item.age_rating||"",poster_url:item.poster_url||"",synopsis:item.synopsis||"",watched_at:item.watched_at||new Date().toISOString()}}))];
+  if(rows.length){const {error:upsertError}=await ldvAuthClient.from("viewer_library").upsert(rows,{onConflict:"user_id,item_type,film_id"});if(upsertError)throw upsertError}
+  renderViewerProfile();renderLiveFilms();if(typeof renderHighlights==="function")renderHighlights();
+  setAccountStatus("Akun aktif. Favorit dan riwayat sudah disinkronkan ke cloud.");
+ }catch(error){setAccountStatus("Akun aktif, tetapi sinkronisasi belum tersedia: "+(error.message||"Periksa tabel viewer_library di Supabase."))}
+ finally{cloudSyncBusy=false}
+}
+async function saveViewerLibraryItem(itemType,filmId,data,userId){
+ if(!ldvAuthClient||!userId)return;
+ const row={user_id:userId,item_type:itemType,film_id:String(filmId),data:data||{}};
+ const {error}=await ldvAuthClient.from("viewer_library").upsert(row,{onConflict:"user_id,item_type,film_id"});
+ if(error)setAccountStatus("Perubahan tersimpan di perangkat, tetapi cloud belum tersinkron: "+error.message);
+}
+function currentViewerId(){return ldvAuthClient?.auth?.getSession?null:null}
 function getFavoriteIds(){try{const value=JSON.parse(localStorage.getItem("ldv_movie_favorites")||"[]");return Array.isArray(value)?value.map(String):[]}catch(e){return []}}
 function getWatchHistory(){try{const value=JSON.parse(localStorage.getItem("ldv_movie_history")||"[]");return Array.isArray(value)?value:[]}catch(e){return []}}
-function saveWatchHistory(f){try{const id=String(f.id);const history=getWatchHistory().filter(item=>String(item.id)!==id);history.unshift({id,title:f.title,category:f.category,age_rating:f.age_rating,poster_url:f.poster_url,playback_url:f.playback_url,playback_type:f.playback_type,synopsis:f.synopsis,watched_at:new Date().toISOString()});localStorage.setItem("ldv_movie_history",JSON.stringify(history.slice(0,50)));if(typeof renderViewerProfile==="function")renderViewerProfile()}catch(e){}}
+function saveWatchHistory(f){try{const id=String(f.id);const item={id,title:f.title,category:f.category,age_rating:f.age_rating,poster_url:f.poster_url,synopsis:f.synopsis,watched_at:new Date().toISOString()};const history=getWatchHistory().filter(x=>String(x.id)!==id);history.unshift(item);localStorage.setItem("ldv_movie_history",JSON.stringify(history.slice(0,50)));if(typeof renderViewerProfile==="function")renderViewerProfile();ldvAuthClient?.auth.getUser().then(({data})=>{if(data.user)saveViewerLibraryItem("history",id,item,data.user.id)})}catch(e){}}
 function renderHighlightCards(targetId,items,label){
  const target=document.getElementById(targetId);if(!target)return;target.innerHTML="";
  if(!items.length){const empty=document.createElement("div");empty.className="source";empty.textContent="Belum ada film terbit. Film baru akan tampil otomatis setelah tersedia.";target.appendChild(empty);return}
@@ -158,7 +186,7 @@ function renderLiveFilms(){
   const age=document.createElement("span");age.className="age";age.textContent=f.age_rating||"";
   const actions=document.createElement("div");actions.style.display="flex";actions.style.alignItems="center";actions.style.gap="10px";
   const btn=document.createElement("button");btn.className="smallbtn";btn.textContent="Tonton ▶";btn.addEventListener("click",()=>playFilm(f));
-  const fav=document.createElement("button");fav.className="smallbtn";const refreshFav=()=>{const saved=getFavoriteIds().includes(String(f.id));fav.textContent=saved?"♥ Tersimpan":"♡ Favorit";fav.setAttribute("aria-pressed",String(saved))};refreshFav();fav.addEventListener("click",()=>{const ids=getFavoriteIds();const id=String(f.id);const next=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];try{localStorage.setItem("ldv_movie_favorites",JSON.stringify(next))}catch(e){}renderViewerProfile();refreshFav();if(document.getElementById("liveCategory").value==="__favorites")renderLiveFilms()});
+  const fav=document.createElement("button");fav.className="smallbtn";const refreshFav=()=>{const saved=getFavoriteIds().includes(String(f.id));fav.textContent=saved?"♥ Tersimpan":"♡ Favorit";fav.setAttribute("aria-pressed",String(saved))};refreshFav();fav.addEventListener("click",()=>{const ids=getFavoriteIds();const id=String(f.id);const removing=ids.includes(id);const next=removing?ids.filter(x=>x!==id):[...ids,id];try{localStorage.setItem("ldv_movie_favorites",JSON.stringify(next))}catch(e){}renderViewerProfile();refreshFav();if(document.getElementById("liveCategory").value==="__favorites")renderLiveFilms();ldvAuthClient?.auth.getUser().then(({data})=>{if(data.user){if(removing)ldvAuthClient.from("viewer_library").delete().eq("user_id",data.user.id).eq("item_type","favorite").eq("film_id",id);else saveViewerLibraryItem("favorite",id,{},data.user.id)}})});
   actions.append(btn,fav);foot.append(age,actions);body.append(h,p,foot);card.append(poster,body);liveGrid.appendChild(card);
  });
 }
@@ -178,7 +206,7 @@ function renderViewerNotices(){const notices=getViewerNotices();const unread=not
 function checkNewFilmNotices(items){try{const ids=items.map(f=>String(f.id));const key="ldv_movie_seen_films";const previous=localStorage.getItem(key);if(previous===null){localStorage.setItem(key,JSON.stringify(ids));return}const seen=new Set(JSON.parse(previous));const fresh=items.filter(f=>!seen.has(String(f.id)));if(fresh.length){const notices=getViewerNotices();fresh.forEach(f=>notices.unshift({id:String(f.id),title:f.title,category:f.category||"",read:false,created_at:f.created_at||new Date().toISOString()}));localStorage.setItem("ldv_movie_notices",JSON.stringify(notices.slice(0,30)))}localStorage.setItem(key,JSON.stringify([...new Set([...ids,...seen])]))}catch(e){}renderViewerNotices()}
 document.getElementById("markNoticesRead").addEventListener("click",()=>{try{localStorage.setItem("ldv_movie_notices",JSON.stringify(getViewerNotices().map(n=>({...n,read:true}))))}catch(e){}renderViewerNotices()});
 initViewerAuth();
-function renderViewerProfile(){const name=(localStorage.getItem("ldv_movie_viewer_name")||"").trim();document.getElementById("viewerGreeting").textContent=name?"Halo, "+name+"!":"Halo, Penonton LDV!";document.getElementById("viewerName").value=name;const favs=getFavoriteIds(),history=getWatchHistory();document.getElementById("profileFavoriteCount").textContent=favs.length;document.getElementById("profileHistoryCount").textContent=history.length;document.getElementById("profileLastWatched").textContent=history[0]?.title||"Belum ada";renderViewerNotices()}document.getElementById("clearViewerHistory").addEventListener("click",()=>{if(!confirm("Hapus semua riwayat tontonan di perangkat ini?"))return;try{localStorage.removeItem("ldv_movie_history")}catch(e){}renderViewerProfile();renderLiveFilms()});
+function renderViewerProfile(){const name=(localStorage.getItem("ldv_movie_viewer_name")||"").trim();document.getElementById("viewerGreeting").textContent=name?"Halo, "+name+"!":"Halo, Penonton LDV!";document.getElementById("viewerName").value=name;const favs=getFavoriteIds(),history=getWatchHistory();document.getElementById("profileFavoriteCount").textContent=favs.length;document.getElementById("profileHistoryCount").textContent=history.length;document.getElementById("profileLastWatched").textContent=history[0]?.title||"Belum ada";renderViewerNotices()}document.getElementById("clearViewerHistory").addEventListener("click",()=>{if(!confirm("Hapus semua riwayat tontonan di perangkat ini?"))return;try{localStorage.removeItem("ldv_movie_history")}catch(e){}ldvAuthClient?.auth.getUser().then(({data})=>{if(data.user)ldvAuthClient.from("viewer_library").delete().eq("user_id",data.user.id).eq("item_type","history")});renderViewerProfile();renderLiveFilms()});
 document.getElementById("saveViewerName").addEventListener("click",()=>{const name=document.getElementById("viewerName").value.trim().slice(0,30);try{if(name)localStorage.setItem("ldv_movie_viewer_name",name);else localStorage.removeItem("ldv_movie_viewer_name")}catch(e){}renderViewerProfile()});["liveSearch","liveCategory","liveSort"].forEach(id=>document.getElementById(id).addEventListener(id==="liveSearch"?"input":"change",renderLiveFilms));
 
 function apply(){const q=search.value.trim().toLowerCase();let shown=0;cards.forEach(c=>{const cat=c.dataset.category.split(" ");const okCat=active==="Semua"||cat.includes(active);const okQ=!q||(c.dataset.search+" "+c.innerText).toLowerCase().includes(q);c.style.display=okCat&&okQ?"":"none";if(okCat&&okQ)shown++});document.getElementById("empty").style.display=shown?"none":"block"}
