@@ -731,3 +731,61 @@ create policy "Viewers can edit their own film review" on public.film_reviews
 drop policy if exists "Viewers can delete their own film review" on public.film_reviews;
 create policy "Viewers can delete their own film review" on public.film_reviews
   for delete to authenticated using (auth.uid() = user_id);
+
+
+-- Publication guard: prevent accidental publication before rights verification.
+create or replace function public.ldv_guard_film_publication()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.is_published and (
+    not coalesce(new.rights_verified, false)
+    or nullif(btrim(coalesce(new.rights_note, '')), '') is null
+  ) then
+    raise exception using errcode = '23514',
+      message = 'LDV_RIGHTS_REQUIRED: Verifikasi hak tayang dan isi catatan hak sebelum menerbitkan film.';
+  end if;
+  if new.featured and not new.is_published then
+    raise exception using errcode = '23514',
+      message = 'LDV_FEATURED_MUST_BE_PUBLISHED: Film unggulan harus sudah diterbitkan.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists ldv_guard_film_publication on public.films;
+create trigger ldv_guard_film_publication
+before insert or update of is_published, rights_verified, rights_note, featured
+on public.films for each row execute function public.ldv_guard_film_publication();
+
+-- Reviews are visible and writable only for published, rights-verified films.
+drop policy if exists "Public can read film reviews" on public.film_reviews;
+create policy "Public can read film reviews" on public.film_reviews
+for select to anon, authenticated using (
+  exists (select 1 from public.films f where f.id = film_reviews.film_id
+    and f.is_published = true and f.rights_verified = true)
+);
+drop policy if exists "Viewers can add their own film review" on public.film_reviews;
+create policy "Viewers can add their own film review" on public.film_reviews
+for insert to authenticated with check (
+  auth.uid() = user_id and exists (
+    select 1 from public.films f where f.id = film_reviews.film_id
+      and f.is_published = true and f.rights_verified = true
+  )
+);
+drop policy if exists "Viewers can edit their own film review" on public.film_reviews;
+create policy "Viewers can edit their own film review" on public.film_reviews
+for update to authenticated using (auth.uid() = user_id)
+with check (
+  auth.uid() = user_id and exists (
+    select 1 from public.films f where f.id = film_reviews.film_id
+      and f.is_published = true and f.rights_verified = true
+  )
+);
+
+create or replace function public.ldv_set_review_updated_at()
+returns trigger language plpgsql set search_path = ''
+as $$ begin new.updated_at = now(); return new; end; $$;
+drop trigger if exists ldv_set_review_updated_at on public.film_reviews;
+create trigger ldv_set_review_updated_at
+before update on public.film_reviews
+for each row execute function public.ldv_set_review_updated_at();
