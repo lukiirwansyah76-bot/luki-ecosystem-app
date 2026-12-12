@@ -31,6 +31,9 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Install image tools
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+
       - name: Install Capacitor
         run: npm install
 
@@ -39,6 +42,29 @@ jobs:
 
       - name: Copy LDV Movie into Android app
         run: npx cap sync android
+
+      - name: Apply LDV Movie launcher icon
+        run: |
+          RES="android/app/src/main/res"
+          mkdir -p "$RES/drawable-nodpi" "$RES/mipmap-anydpi-v26"
+          convert ldv-movie/icon.svg -background none -resize 432x432 "$RES/drawable-nodpi/ldv_movie_launcher.png"
+          for item in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density="${item%%:*}"
+            size="${item##*:}"
+            mkdir -p "$RES/mipmap-$density"
+            convert ldv-movie/icon.svg -background none -resize "${size}x${size}" "$RES/mipmap-$density/ic_launcher.png"
+            cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
+          done
+          cat > "$RES/values/ldv_movie_icon_background.xml" <<'EOF'
+          <resources><color name="ldv_movie_icon_background">#06112d</color></resources>
+          EOF
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ldv_movie_icon_background"/>
+            <foreground android:drawable="@drawable/ldv_movie_launcher"/>
+          </adaptive-icon>
+          EOF
+          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
 
       - name: Build installable debug APK
         working-directory: android
