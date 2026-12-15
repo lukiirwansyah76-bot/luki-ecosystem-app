@@ -52,7 +52,7 @@
 const SUPABASE_URL="https://gtedobyfhytzjmsqmnpi.supabase.co";
 const SUPABASE_KEY="sb_publishable_6YRDYNz-_jgPrltSAJxBXQ_ue0VDoJi";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentOwner=null,cloudReady=false,syncBusy=false,syncTimer=null;
+let currentOwner=null,cloudReady=false,syncBusy=false,syncTimer=null,mergedUnits=false;
 const loginMessage=document.getElementById("loginMessage");
 function setLoginMessage(t){loginMessage.textContent=t}
 async function openWorkspace(user){
@@ -61,16 +61,16 @@ async function openWorkspace(user){
  document.getElementById("cloudState").textContent="CLOUD: MEMUAT";
  const {data:row,error}=await db.from("luki_parent_workspace").select("payload,updated_at").eq("owner_id",user.id).maybeSingle();
  if(error){document.getElementById("cloudState").textContent="CLOUD: SETUP SQL DIPERLUKAN";alert("Login berhasil, tetapi tabel cloud belum siap. Jalankan file luki-parent-cloud.sql di Supabase SQL Editor. Detail: "+error.message);cloudReady=false;render();return}
- if(row&&row.payload&&row.payload.units){data=row.payload;localStorage.setItem(KEY,JSON.stringify(data));}
+ if(row&&row.payload&&row.payload.units){data=row.payload;const known=new Set(data.units.map(u=>u.id));const missing=defaults.units.filter(u=>!known.has(u.id));if(missing.length){data.units.push(...missing);mergedUnits=true;}localStorage.setItem(KEY,JSON.stringify(data));}
  else {const {error:saveError}=await db.from("luki_parent_workspace").upsert({owner_id:user.id,payload:data,updated_at:new Date().toISOString()},{onConflict:"owner_id"});if(saveError){document.getElementById("cloudState").textContent="CLOUD: GAGAL MENYIMPAN";alert("Data lokal tetap aman. Gagal membuat data cloud: "+saveError.message);cloudReady=false;render();return}}
- cloudReady=true;document.getElementById("cloudState").textContent="CLOUD: TERHUBUNG";render();
+ cloudReady=true;document.getElementById("cloudState").textContent="CLOUD: TERHUBUNG";render();if(mergedUnits){mergedUnits=false;await syncToCloud();}
 }
 async function syncToCloud(){if(!cloudReady||!currentOwner||syncBusy)return;syncBusy=true;document.getElementById("cloudState").textContent="CLOUD: MENYIMPAN";const {error}=await db.from("luki_parent_workspace").upsert({owner_id:currentOwner.id,payload:data,updated_at:new Date().toISOString()},{onConflict:"owner_id"});syncBusy=false;document.getElementById("cloudState").textContent=error?"CLOUD: GAGAL — "+error.message:"CLOUD: TERSINKRON";}
 document.getElementById("ownerLogin").onclick=async()=>{const email=document.getElementById("ownerEmail").value.trim(),password=document.getElementById("ownerPassword").value;if(!email||!password)return setLoginMessage("Isi email dan password.");document.getElementById("ownerLogin").disabled=true;setLoginMessage("Memeriksa akun...");const {data:auth,error}=await db.auth.signInWithPassword({email,password});document.getElementById("ownerLogin").disabled=false;if(error)return setLoginMessage("Login gagal: "+error.message);await openWorkspace(auth.user)};
 document.getElementById("ownerLogout").onclick=async()=>{await db.auth.signOut();currentOwner=null;cloudReady=false;document.getElementById("workspace").hidden=true;document.getElementById("loginGate").hidden=false;setLoginMessage("Kamu sudah keluar.")};
 db.auth.getSession().then(({data})=>{if(data.session)openWorkspace(data.session.user)});
 const KEY='luki_parent_control_v1';
-const defaults={units:[{id:'web3',name:'WEB3 VISION',type:'Web3 & Blockchain',status:'Berjalan',desc:'Edukasi, media, dan layanan ekosistem Web3.',url:'https://lukiirwansyah76-bot.github.io/'},{id:'bhb',name:'BHA-BHAN',type:'Video & Creator Platform',status:'Berjalan',desc:'Platform video dan komunitas kreator mandiri.',url:'https://lukiirwansyah76-bot.github.io/Luki-platform/'},{id:'market',name:'LUKI MARKETPLACE',type:'Marketplace',status:'Berjalan',desc:'Etalase produk dan layanan digital ekosistem.',url:'https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/marketplace.html'}],projects:[],tasks:[],finance:[]};
+const defaults={units:[{id:'web3',name:'WEB3 VISION',type:'Web3 & Blockchain',status:'Pemantauan AdSense',desc:'Edukasi, media, dan layanan ekosistem Web3. Perubahan konten ditahan selama peninjauan AdSense.',url:'https://lukiirwansyah76-bot.github.io/'},{id:'bhb',name:'BHA-BHAN',type:'Video & Creator Platform',status:'Perlu pengujian',desc:'Platform video dan komunitas kreator mandiri.',url:'https://lukiirwansyah76-bot.github.io/Luki-platform/'},{id:'market',name:'LUKI MARKETPLACE',type:'Marketplace',status:'Perlu penyelesaian pembayaran',desc:'Etalase produk dan layanan digital. Checkout saat ini belum memproses pembayaran online.',url:'https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/marketplace.html'},{id:'movie',name:'LDV Movie',type:'Film & Creator Platform',status:'Perlu penyelesaian alur kreator',desc:'Katalog film legal dan pengajuan karya; hak tayang harus diverifikasi sebelum publikasi.',url:'https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/ldv-movie/'},{id:'finance',name:'LDV Finance',type:'Edukasi & Tools Keuangan',status:'Backend belum aktif',desc:'Edukasi keuangan dan alat bantu; API Cloudflare masih berupa kerangka deployment.',url:'https://lukiirwansyah76-bot.github.io/ldv-finance/'}],projects:[],tasks:[],finance:[]};
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(defaults)}catch(e){data=structuredClone(defaults)}
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render();if(cloudReady){clearTimeout(syncTimer);syncTimer=setTimeout(syncToCloud,700)}}
 function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0)}
