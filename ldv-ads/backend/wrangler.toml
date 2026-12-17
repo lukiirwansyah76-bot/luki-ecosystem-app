@@ -4,12 +4,11 @@ compatibility_date = "2026-12-17"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "REPLACE_WITH_DEDICATED_LDV_ADS_D1_NAME"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "ldv-ads-db"
+database_id = "SET_YOUR_EXISTING_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
 [vars]
-# Use your Cloudflare Access team domain, e.g. your-team.cloudflareaccess.com
-ACCESS_TEAM_DOMAIN = "REPLACE_WITH_ACCESS_TEAM_DOMAIN"
-# Set the Access application AUD tag as a secret/variable; never use a placeholder in production.
-ACCESS_AUD = "REPLACE_WITH_ACCESS_APPLICATION_AUD"
+# Exact origin where the admin interface is hosted, with no path or trailing slash.
+ADMIN_ORIGIN = "https://lukiirwansyah76-bot.github.io"
+# Set ADMIN_BOOTSTRAP_TOKEN using Cloudflare Worker Secrets; never put it here.
