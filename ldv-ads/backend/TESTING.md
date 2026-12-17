@@ -6,6 +6,7 @@ Run these checks only after a dedicated test D1 database and Cloudflare Access a
 - Request each API route without a Cloudflare Access JWT: expect HTTP 401.
 - Send a malformed JWT: expect HTTP 401.
 - Send a correctly signed JWT with wrong issuer, wrong audience, or expired timestamp: expect HTTP 401.
+- Confirm signing-key lookup works without relying on the Workers Cache API; simulate an unknown `kid` and verify one JWKS refresh is attempted.
 - Send an authorized owner JWT: expect the route to proceed.
 
 ## CRUD
