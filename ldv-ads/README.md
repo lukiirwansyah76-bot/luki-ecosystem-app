@@ -24,3 +24,11 @@ Bilingual (Indonesian / English) landing page for the LDV Ads digital advertisin
 5. Test mobile layout, form behavior, accessibility, and links on the deployed preview.
 
 This is a development draft and is not yet deployed.
+
+## Internal dashboard prototype
+
+- `admin.html` is an internal, browser-only prototype for lead tracking, campaign notes, weekly report templates, and JSON export.
+- Prototype records use browser `localStorage`; they are not synced to a server and may be lost when browser/site data is cleared.
+- This page has no authentication or server-side access control. `noindex` is only a crawler hint, not a security boundary. Do not publish or use it for real client-sensitive information until authentication, authorization, and a secure backend are implemented.
+- Never store ad account passwords, OTPs, payment credentials, recovery codes, or other secrets in this prototype.
+- No deployment or merge to the default branch has been performed.
