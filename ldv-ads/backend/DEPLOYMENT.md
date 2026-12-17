@@ -1,45 +1,36 @@
-# LDV Ads API — deployment runbook
+# LDV Ads API — zero-cost deployment runbook
 
-Status: implementation foundation only. Nothing here has been deployed or connected to a live database.
+Status: D1 base schema is installed and the Worker has been created in Cloudflare. The password-auth implementation is prepared in this branch but is not yet deployed.
 
-## Isolation and prerequisites
+## Security design
 
-- Create a **new, dedicated Cloudflare D1 database for LDV Ads**. Do not reuse LDV Finance D1 or any WEB3/Supabase database.
-- Create a Cloudflare Worker named `ldv-ads-api` from this folder.
-- Apply `schema.sql` to the new database before enabling traffic.
-- Configure the Worker D1 binding as `DB`.
-- Protect the Worker hostname/path with a Cloudflare Access self-hosted application. Restrict the policy to the owner's approved email identities.
-- Set `ACCESS_TEAM_DOMAIN` and the Access application's exact audience tag (`ACCESS_AUD`) from Cloudflare. Do not guess either value.
-- The Worker independently verifies the Access JWT signature, issuer, audience, and expiry before allowing API operations.
+- No Cloudflare Zero Trust billing or payment card is required for this route.
+- The API uses one initial admin account, PBKDF2-HMAC-SHA256 password hashing (310,000 iterations), random opaque sessions, SHA-256 session-token hashes in D1, HttpOnly/Secure cookies, 12-hour expiry, origin checks, and a basic per-IP/email login throttle.
+- The first admin is created once using the Worker secret `ADMIN_BOOTSTRAP_TOKEN`. The secret must be set in Cloudflare Worker Settings as a secret, never committed to Git.
+- `ADMIN_ORIGIN` must be the exact origin of the admin interface (for example, the GitHub Pages origin), not a URL path.
+- Browser cookie support across different origins can vary. Before connecting the current admin page, test login/session in the target browser. Prefer hosting the admin interface on the same Worker origin if cross-site cookies are blocked.
+- The setup endpoint is one-time: it refuses to create another admin after the first account exists.
 
-## Deploy checklist
+## Required Cloudflare configuration
 
-1. Create dedicated D1 database and record its database ID.
-2. Apply `schema.sql` using the D1 console or Wrangler.
-3. Replace the D1 placeholders in `wrangler.toml` with the actual dedicated database name and ID.
-4. Configure Access for the Worker API and restrict access to authorized staff only.
-5. Set the exact Access team domain and audience tag in Worker configuration.
-6. Deploy the Worker, then test unauthorized requests return HTTP 401.
-7. Test authorized CRUD operations using test records; verify activity log entries.
-8. Add backup/retention policy and privacy notice before storing real client data.
+1. Keep the D1 binding named `DB` pointing to the dedicated `ldv-ads-db`.
+2. Apply migration `migrations/0002_admin_auth.sql` to that same D1 database.
+3. Add Worker variable `ADMIN_ORIGIN` with the exact admin page origin.
+4. Add Worker secret `ADMIN_BOOTSTRAP_TOKEN` with a long random value; do not share it in chat or commit it.
+5. Deploy the Worker only after reviewing the binding and variables.
 
-## API routes
+## Routes
 
-- `GET /api/clients` and `GET /api/clients/:id`
-- `POST /api/clients`, `PATCH /api/clients/:id`, `DELETE /api/clients/:id`
-- `GET /api/leads` and `GET /api/leads/:id`
-- `POST /api/leads`, `PATCH /api/leads/:id`, `DELETE /api/leads/:id`
-- Equivalent routes for `/api/campaigns`
+- `POST /api/auth/setup`: one-time admin creation; requires `X-Setup-Token` matching the Worker secret.
+- `POST /api/auth/login`: email/password login; sets a 12-hour HttpOnly session cookie.
+- `GET /api/auth/me`: session check.
+- `POST /api/auth/logout`: revoke current session.
+- Client, lead, and campaign CRUD routes require a valid admin session.
 
-The API validates basic field types, status values, platform values, date formats, and non-negative integer budget/fee values. Monetary values are stored in minor units (e.g. rupiah as whole rupiah units; for currencies with fractional units, use the currency's minor-unit convention).
+## Current limitations
 
-## Important current limitations
-
-- The existing `admin.html` is still a localStorage prototype and is **not yet connected** to this API.
-- This API is not a complete CRM: no client portal, file uploads, email notifications, payment processing, reporting scheduler, or fine-grained staff roles yet.
-- The Access policy is a required outer security boundary. Do not expose the Worker publicly without it.
-- Never store passwords, OTPs, payment-card data, or ad-platform recovery secrets.
-- Review privacy, retention, and client contract requirements before production use.
-
-
-See [TESTING.md](./TESTING.md) for the required authentication, CRUD, validation, and isolation checks before real client data is entered.
+- `admin.html` remains a localStorage prototype and is not connected to this API.
+- This is an initial single-admin foundation, not a multi-role CRM.
+- Login throttling is database-backed but should be monitored; add stronger abuse controls before public production.
+- Use test records first. Do not enter real customer data until login, session, origin, CRUD, and logout tests pass.
+- No card, paid plan, or paid Cloudflare feature is needed for this implementation. Cloudflare usage is still subject to the account's applicable free-tier limits.
