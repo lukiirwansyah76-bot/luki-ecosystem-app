@@ -32,3 +32,11 @@ This is a development draft and is not yet deployed.
 - This page has no authentication or server-side access control. `noindex` is only a crawler hint, not a security boundary. Do not publish or use it for real client-sensitive information until authentication, authorization, and a secure backend are implemented.
 - Never store ad account passwords, OTPs, payment credentials, recovery codes, or other secrets in this prototype.
 - No deployment or merge to the default branch has been performed.
+
+## Backend foundation (not deployed)
+
+- Dedicated D1 schema: `backend/schema.sql` (clients, leads, campaigns, activity log).
+- Cloudflare Worker API: `backend/worker.js` with Cloudflare Access JWT signature, issuer, audience, and expiry verification.
+- Worker config template: `backend/wrangler.toml`; deployment/security checklist: `backend/DEPLOYMENT.md`.
+- API routes cover clients, leads, and campaigns. The existing browser-only dashboard is not connected yet.
+- Create a separate LDV Ads D1 database; do not reuse LDV Finance or WEB3 data stores. Configure Cloudflare Access before deploying or exposing the API.
