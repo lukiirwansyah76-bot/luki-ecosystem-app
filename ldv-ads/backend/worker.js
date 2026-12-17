@@ -44,11 +44,20 @@ function validatePayload(input, fields, required) {
     }
   }
   for (const key of required) if (!out[key]) throw new Error(key + " is required");
-  if (out.status && !["new","contacted","proposal","approved","rejected","draft","awaiting_approval","active","paused","completed","cancelled"].includes(out.status)) throw new Error("Invalid status");
+  if (out.status) {
+    const validStatuses = fields === LEAD_FIELDS
+      ? ["new","contacted","proposal","approved","rejected"]
+      : fields === CAMPAIGN_FIELDS
+        ? ["draft","awaiting_approval","active","paused","completed","cancelled"]
+        : [];
+    if (!validStatuses.includes(out.status)) throw new Error("Invalid status");
+  }
+  if (out.preferred_language && !["id","en"].includes(out.preferred_language)) throw new Error("Invalid preferred_language");
   if (out.platform && !["meta","tiktok","google","other"].includes(out.platform)) throw new Error("Invalid platform");
   if (out.approval_status && !["pending","approved","changes_requested"].includes(out.approval_status)) throw new Error("Invalid approval_status");
   if (out.currency && !/^[A-Z]{3}$/.test(out.currency)) throw new Error("Currency must be a 3-letter code");
-  for (const key of ["start_date","end_date"]) if (out[key] && !/^\d{4}-\d{2}-\d{2}$/.test(out[key])) throw new Error("Invalid " + key);
+  for (const key of ["start_date","end_date"]) if (out[key] && !/^\\d{4}-\\d{2}-\\d{2}$/.test(out[key])) throw new Error("Invalid " + key);
+  if (out.start_date && out.end_date && out.start_date > out.end_date) throw new Error("end_date must not be before start_date");
   return out;
 }
 
