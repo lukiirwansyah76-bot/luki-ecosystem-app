@@ -40,3 +40,6 @@ The API validates basic field types, status values, platform values, date format
 - The Access policy is a required outer security boundary. Do not expose the Worker publicly without it.
 - Never store passwords, OTPs, payment-card data, or ad-platform recovery secrets.
 - Review privacy, retention, and client contract requirements before production use.
+
+
+See [TESTING.md](./TESTING.md) for the required authentication, CRUD, validation, and isolation checks before real client data is entered.
