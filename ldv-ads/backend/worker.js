@@ -1,7 +1,9 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const CLIENT_FIELDS = ["business_name","contact_name","email","phone","country","preferred_language","website_url","notes"];
 const LEAD_FIELDS = ["business_name","contact_name","email","phone","country","source","service_interest","budget_range","status","notes"];
 const CAMPAIGN_FIELDS = ["client_id","lead_id","campaign_name","platform","objective","currency","ad_budget_minor","service_fee_minor","start_date","end_date","status","approval_status","notes"];
 
+function decodeBase64Url(value) { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)); }
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
@@ -40,7 +42,7 @@ async function verifyAccess(request, env) {
   if (!assertion || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
   const parts = assertion.split(".");
   if (parts.length !== 3) return null;
-  const decode = (s) => JSON.parse(atob(s.replace(/-/g, "+").replace(/_/g, "/")));
+  const decode = (s) => JSON.parse(decodeBase64Url(s));
   let header, claims;
   try { header = decode(parts[0]); claims = decode(parts[1]); } catch { return null; }
   if (header.alg !== "RS256" || !header.kid) return null;
@@ -62,7 +64,7 @@ async function verifyAccess(request, env) {
   try {
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const data = new TextEncoder().encode(parts[0] + "." + parts[1]);
-    const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const signature = Uint8Array.from(decodeBase64Url(parts[2]), c => c.charCodeAt(0));
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, data);
     if (!valid) return null;
   } catch { return null; }
@@ -86,11 +88,11 @@ export default {
     if (!env.DB) return response({ error: "Database binding DB is missing" }, 503);
     const url = new URL(request.url);
     const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
-    if (parts[0] !== "api" || !["leads","campaigns"].includes(parts[1])) return response({ error: "Not found" }, 404);
+    if (parts[0] !== "api" || !["clients","leads","campaigns"].includes(parts[1])) return response({ error: "Not found" }, 404);
     const table = parts[1];
-    const type = table === "leads" ? "lead" : "campaign";
-    const allowed = table === "leads" ? LEAD_FIELDS : CAMPAIGN_FIELDS;
-    const required = table === "leads" ? ["business_name"] : ["campaign_name","platform"];
+    const type = table === "leads" ? "lead" : table === "clients" ? "client" : "campaign";
+    const allowed = table === "leads" ? LEAD_FIELDS : table === "clients" ? CLIENT_FIELDS : CAMPAIGN_FIELDS;
+    const required = table === "campaigns" ? ["campaign_name","platform"] : ["business_name"];
     const id = parts[2];
     try {
       if (request.method === "GET" && !id) {
