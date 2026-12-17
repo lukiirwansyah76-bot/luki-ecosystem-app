@@ -126,7 +126,7 @@ async function authRoute(request, env, path) {
       return json({ error: "Use a valid email and a password of 12–200 characters" }, 400);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await passwordHash(password, salt);
-    const id = crypto.randomUUID();
+    const id = "primary";
     await env.DB.prepare("INSERT INTO admin_users (id,email,password_salt,password_hash,created_at) VALUES (?,?,?,?,?)")
       .bind(id,email,bytesToB64(salt),hash,new Date().toISOString()).run();
     return json({ ok: true, message: "Admin created. Sign in to continue." }, 201);
