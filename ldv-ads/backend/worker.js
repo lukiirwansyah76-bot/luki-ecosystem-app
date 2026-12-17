@@ -10,7 +10,7 @@ function json(data, status = 200, extra = {}) {
 }
 function bytesToB64(bytes) {
   let binary = ""; for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function b64ToBytes(value) {
   const s = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -79,7 +79,7 @@ function validatePayload(input, fields, required) {
   if (out.platform && !["meta","tiktok","google","other"].includes(out.platform)) throw new Error("Invalid platform");
   if (out.approval_status && !["pending","approved","changes_requested"].includes(out.approval_status)) throw new Error("Invalid approval_status");
   if (out.currency && !/^[A-Z]{3}$/.test(out.currency)) throw new Error("Currency must be a 3-letter code");
-  for (const key of ["start_date","end_date"]) if (out[key] && !/^\\d{4}-\\d{2}-\\d{2}$/.test(out[key])) throw new Error("Invalid " + key);
+  for (const key of ["start_date","end_date"]) if (out[key] && !/^\d{4}-\d{2}-\d{2}$/.test(out[key])) throw new Error("Invalid " + key);
   if (out.start_date && out.end_date && out.start_date > out.end_date) throw new Error("end_date must not be before start_date");
   return out;
 }
@@ -122,7 +122,7 @@ async function authRoute(request, env, path) {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 12 || password.length > 200)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200)
       return json({ error: "Use a valid email and a password of 12–200 characters" }, 400);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await passwordHash(password, salt);
@@ -159,7 +159,7 @@ async function authRoute(request, env, path) {
 }
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url), path = url.pathname.replace(/\\/+$/, "") || "/";
+    const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || "/";
     const cors = corsHeaders(request, env);
     if (request.method === "OPTIONS") {
       if (!originAllowed(request, env)) return json({ error: "Origin not allowed" }, 403);
