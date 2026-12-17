@@ -37,10 +37,10 @@ function cookieValue(request, name) {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 function cookieHeader(token, maxAge = SESSION_HOURS * 3600) {
-  return "ldv_ads_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=" + maxAge;
+  return "ldv_ads_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
 }
 function clearCookie() {
-  return "ldv_ads_session=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0";
+  return "ldv_ads_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
 }
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
@@ -48,7 +48,11 @@ function corsHeaders(request, env) {
   return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "Content-Type,X-Setup-Token", "vary": "Origin" };
 }
 function originAllowed(request, env) {
-  return !!request.headers.get("Origin") && !!env.ADMIN_ORIGIN && request.headers.get("Origin") === env.ADMIN_ORIGIN;
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+  let sameOrigin = false;
+  try { sameOrigin = origin === new URL(request.url).origin; } catch {}
+  return sameOrigin || (!!env.ADMIN_ORIGIN && origin === env.ADMIN_ORIGIN);
 }
 function cleanText(value, max = 500) {
   if (value === null || value === undefined || value === "") return null;
@@ -161,6 +165,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || "/";
     const cors = corsHeaders(request, env);
+    if ((path === "/admin" || path === "/admin/index.html") && request.method === "GET") {
+      const page = await fetch("https://raw.githubusercontent.com/lukiirwansyah76-bot/luki-ecosystem-app/ldv-ads-foundation/ldv-ads/admin.html", { headers: { "Accept": "text/html" } });
+      if (!page.ok) return new Response("Admin interface is temporarily unavailable.", { status: 502, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+      return new Response(await page.text(), { status: 200, headers: {
+        "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+        "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      }});
+    }
     if (request.method === "OPTIONS") {
       if (!originAllowed(request, env)) return json({ error: "Origin not allowed" }, 403);
       return new Response(null, { status: 204, headers: cors });
