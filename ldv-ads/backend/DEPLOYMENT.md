@@ -25,6 +25,8 @@ Status: implementation foundation only. Nothing here has been deployed or connec
 
 ## API routes
 
+- `GET /api/clients` and `GET /api/clients/:id`
+- `POST /api/clients`, `PATCH /api/clients/:id`, `DELETE /api/clients/:id`
 - `GET /api/leads` and `GET /api/leads/:id`
 - `POST /api/leads`, `PATCH /api/leads/:id`, `DELETE /api/leads/:id`
 - Equivalent routes for `/api/campaigns`
