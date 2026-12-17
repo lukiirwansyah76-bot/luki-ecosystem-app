@@ -4,6 +4,21 @@ const LEAD_FIELDS = ["business_name","contact_name","email","phone","country","s
 const CAMPAIGN_FIELDS = ["client_id","lead_id","campaign_name","platform","objective","currency","ad_budget_minor","service_fee_minor","start_date","end_date","status","approval_status","notes"];
 
 function decodeBase64Url(value) { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)); }
+
+// Per-isolate JWKS cache; avoids depending on the Workers Cache API.
+let jwksCache = { issuer: null, keys: null, expiresAt: 0 };
+async function getAccessJwks(issuer, forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && jwksCache.issuer === issuer && jwksCache.keys && jwksCache.expiresAt > now) {
+    return jwksCache.keys;
+  }
+  const res = await fetch(issuer + "/cdn-cgi/access/certs");
+  if (!res.ok) throw new Error("Unable to retrieve Access signing keys");
+  const data = await res.json();
+  if (!Array.isArray(data.keys)) throw new Error("Invalid Access signing-key response");
+  jwksCache = { issuer, keys: data.keys, expiresAt: now + 5 * 60 * 1000 };
+  return data.keys;
+}
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
@@ -50,16 +65,13 @@ async function verifyAccess(request, env) {
   if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUD)) return null;
   const now = Math.floor(Date.now() / 1000);
   if (!claims.exp || claims.exp <= now || (claims.nbf && claims.nbf > now)) return null;
-  const cache = caches.default;
-  const jwksUrl = issuer + "/cdn-cgi/access/certs";
-  let jwksResponse = await cache.match(jwksUrl);
-  if (!jwksResponse) {
-    jwksResponse = await fetch(jwksUrl);
-    if (!jwksResponse.ok) return null;
-    await cache.put(jwksUrl, jwksResponse.clone());
-  }
-  const jwks = await jwksResponse.json();
-  const jwk = jwks.keys?.find(k => k.kid === header.kid);
+  let keys;
+  try {
+    keys = await getAccessJwks(issuer);
+    // Refresh once to handle signing-key rotation.
+    if (!keys.some(k => k.kid === header.kid)) keys = await getAccessJwks(issuer, true);
+  } catch { return null; }
+  const jwk = keys.find(k => k.kid === header.kid);
   if (!jwk) return null;
   try {
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
