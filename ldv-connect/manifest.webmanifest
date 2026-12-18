@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "LDV CONNECT",
+  "short_name": "CONNECT",
+  "description": "Connect people. Create value. Unlock opportunities.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "orientation": "portrait-primary",
+  "categories": ["social", "productivity", "business"],
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
