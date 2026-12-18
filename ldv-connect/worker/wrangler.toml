@@ -1,0 +1,16 @@
+name = "ldv-connect-api"
+main = "index.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ldv-connect-db"
+database_id = "REPLACE_AFTER_CREATING_DEDICATED_D1_DATABASE"
+
+[vars]
+ALLOWED_ORIGIN = "https://REPLACE-WITH-LDV-CONNECT-DOMAIN"
+
+# Do not add secrets to this file.
+# Keep LDV CONNECT on its own Cloudflare D1 database.
+# Never bind WEB3 VISION or LDV Finance databases here.
