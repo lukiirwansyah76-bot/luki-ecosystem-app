@@ -1,0 +1,29 @@
+# LDV Movie
+
+> Your World of Entertainment
+
+LDV Movie is a film-discovery and creator-work platform initiative under LUKI DIGITAL VISION (LDV), focused on films, animation, documentaries, and independent audiovisual works with an emphasis on lawful viewing sources.
+
+## About
+
+The website is designed to help visitors discover film and audiovisual works, understand their categories and age classifications, and find information about lawful sources. It also includes an administrative workflow for reviewing submitted works. Availability of any individual title depends on its publication and rights status.
+
+## Content and rights principles
+
+LDV Movie aims to list or present works only when there is a lawful basis to do so. A listing is not, by itself, a representation that LDV Movie owns the copyright or distribution rights. Creators and rights holders should provide accurate ownership, licensing, and source information when submitting a work. Visitors should use the lawful source identified for each title.
+
+## Current status
+
+LDV Movie is an evolving platform. Catalog availability, submission review, publication, and administrative functions may change as the service develops. Do not assume every title is available to stream directly on LDV Movie, and do not describe all submissions as approved or published.
+
+## Main website
+
+- [LDV Movie home](https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/ldv-movie/) — public film-discovery experience and information about lawful sources.
+
+## Ownership
+
+LDV Movie is a business unit under LUKI DIGITAL VISION (LDV).
+
+## Languages
+
+The public website primarily presents Indonesian-language information.
