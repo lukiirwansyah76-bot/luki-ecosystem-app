@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="LDV CONNECT — Connect people. Create value. Unlock opportunities.">
+  <title>LDV CONNECT — Connect. Create. Grow.</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="LDV CONNECT home"><span class="brand-mark">C</span><span>LDV <b>CONNECT</b><small>CONNECT PEOPLE. CREATE VALUE.</small></span></a>
+      <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search people, ideas, opportunities…" aria-label="Search"></label>
+      <div class="top-actions"><span class="demo-pill">PREVIEW MODE</span><button class="avatar" id="profileButton" aria-label="Your profile">L</button></div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar left">
+        <div class="profile-mini"><div class="avatar large">L</div><div><b>Welcome to CONNECT</b><small>Build your digital presence</small></div></div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="feed"><span>⌂</span> Home feed</button>
+          <button class="nav-item" data-view="discover"><span>◎</span> Discover</button>
+          <button class="nav-item" data-view="communities"><span>◉</span> Communities</button>
+          <button class="nav-item" data-view="messages"><span>✉</span> Messages <em>Preview</em></button>
+          <button class="nav-item" data-view="opportunities"><span>↗</span> Opportunities</button>
+          <button class="nav-item" data-view="media"><span>▷</span> Media hub</button>
+          <button class="nav-item" data-view="creator"><span>✧</span> Creator profile</button>
+        </nav>
+        <div class="sidebar-note"><b>Your next opportunity starts here.</b><p>Share what you know. Show what you can do. Connect with people building something meaningful.</p></div>
+        <div class="side-footer">A LUKI DIGITAL VISION platform<br>© 2026 LDV</div>
+      </aside>
+      <main class="content">
+        <section class="hero">
+          <div class="hero-copy"><span class="eyebrow">A GLOBAL SOCIAL & CREATOR NETWORK</span><h1>Make connections.<br><span>Make things happen.</span></h1><p>Discover ideas, share your work, find your people, and unlock new opportunities.</p><div class="hero-actions"><button class="primary" id="heroCompose">Create a post <span>＋</span></button><button class="ghost" data-view-link="opportunities">Explore opportunities ↗</button></div></div>
+          <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit-core">LDV<br><b>CONNECT</b></div><i class="orbit-node node-a">✦</i><i class="orbit-node node-b">◎</i><i class="orbit-node node-c">↗</i></div>
+        </section>
+        <div class="notice"><span class="notice-dot"></span><span><b>Interactive preview:</b> posts you create here are saved only in this browser. Accounts, messaging, uploads and payments will be activated after backend setup.</span><button id="dismissNotice" aria-label="Dismiss notice">×</button></div>
+        <section class="composer card" id="composer">
+          <div class="composer-top"><div class="avatar">L</div><button id="openComposer" class="composer-prompt">Share an idea, a story, or something you're building…</button></div>
+          <div class="composer-bottom"><span>✦ Share knowledge</span><span>▣ Add media (soon)</span><button id="composerButton">Create post ↗</button></div>
+          <div id="composerForm" class="composer-form hidden"><textarea id="postText" maxlength="1200" placeholder="What would you like to share with the community?" rows="4"></textarea><div class="composer-controls"><select id="postCategory" aria-label="Post category"><option value="life">Life & Inspiration</option><option value="entertainment">Entertainment</option><option value="technology">AI & Technology</option><option value="business">Business & Opportunity</option></select><button class="primary" id="publishPost">Publish locally</button></div></div>
+        </section>
+        <section class="feed-section">
+          <div class="section-heading"><div><span class="eyebrow">YOUR GLOBAL COMMUNITY</span><h2 id="viewTitle">Community feed</h2></div><select id="feedSort" aria-label="Sort feed"><option value="latest">Latest</option><option value="featured">Featured</option></select></div>
+          <div class="category-tabs" id="categoryTabs">
+            <button class="category-tab active" data-category="all">For you</button>
+            <button class="category-tab" data-category="life">Life & Inspiration</button>
+            <button class="category-tab" data-category="entertainment">Entertainment</button>
+            <button class="category-tab" data-category="technology">AI & Technology</button>
+            <button class="category-tab" data-category="business">Business & Opportunity</button>
+          </div>
+          <div id="feed" class="feed-list" aria-live="polite"></div>
+          <div id="emptyState" class="empty-state hidden"><div>✧</div><h3>Nothing here yet</h3><p>Try another category or publish the first post in this preview.</p></div>
+        </section>
+      </main>
+      <aside class="sidebar right">
+        <section class="side-card"><div class="side-title"><h3>Explore LDV</h3><span>↗</span></div>
+          <a class="ecosystem-link" href="#" data-local="creator"><span class="eco-icon purple">✧</span><span><b>Creator Network</b><small>Talent & paid projects</small></span><i>→</i></a>
+          <a class="ecosystem-link" href="#" data-local="media"><span class="eco-icon coral">▷</span><span><b>LDV Movie</b><small>Stories & entertainment</small></span><i>→</i></a>
+          <a class="ecosystem-link" href="#" data-local="technology"><span class="eco-icon blue">⌘</span><span><b>LDV AI Studio</b><small>Creative AI workspace</small></span><i>→</i></a>
+          <a class="ecosystem-link" href="#" data-local="business"><span class="eco-icon green">◈</span><span><b>LDV Finance</b><small>Financial education</small></span><i>→</i></a>
+        </section>
+        <section class="side-card opportunities-card"><div class="side-title"><h3>Opportunity spotlight</h3><span class="live-label">COMING SOON</span></div><div class="opportunity-preview"><span class="opportunity-icon">✦</span><div><b>Creator collaboration</b><small>Global · Remote</small></div></div><p>Verified projects and brand campaigns will appear here when the Opportunity Hub is connected.</p><button class="outline full" data-view-link="opportunities">Explore hub ↗</button></section>
+        <section class="side-card trend-card"><div class="side-title"><h3>Community topics</h3><span>↗</span></div><div class="topic"><small>TECHNOLOGY · GLOBAL</small><b>#AICreativity</b><span>Ideas and tools shaping creative work</span></div><div class="topic"><small>CREATOR ECONOMY</small><b>#BuildInPublic</b><span>Share your process and progress</span></div><div class="topic"><small>INSPIRATION</small><b>#StoriesThatMatter</b><span>Real stories, meaningful impact</span></div></section>
+        <footer class="right-footer">About · Community guidelines · Privacy<br>LDV CONNECT is an independent platform concept.</footer>
+      </aside>
+    </div>
+  </div>
+  <dialog id="infoDialog" class="info-dialog"><button class="dialog-close" id="closeDialog">×</button><span class="eyebrow">LDV CONNECT</span><h2 id="dialogTitle">Coming soon</h2><p id="dialogBody">This module is part of the LDV CONNECT roadmap.</p><button class="primary" id="dialogOk">Got it</button></dialog>
+  <script src="./app.js" defer></script>
+</body>
+</html>
