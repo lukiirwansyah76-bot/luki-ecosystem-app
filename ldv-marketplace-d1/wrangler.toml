@@ -1,0 +1,12 @@
+name = "ldv-marketplace-api"
+main = "src/index.js"
+compatibility_date = "2026-12-19"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ldv-marketplace"
+database_id = "a87c7b94-31c3-4f15-ac7f-5429c2b9c5cb"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://lukiirwansyah76-bot.github.io"
