@@ -273,9 +273,10 @@ function renderCart(){
   return;
  }
 
- let total = 0;
+ const totalsByCurrency = {};
  cart.forEach(item => {
-  total += item.price * item.quantity;
+  const currency = (item.currency || 'IDR').toUpperCase();
+  totalsByCurrency[currency] = (totalsByCurrency[currency] || 0) + item.price * item.quantity;
   const row = document.createElement('div');
   row.className = 'cart-row';
 
@@ -317,7 +318,8 @@ function renderCart(){
   $('cartItems').append(row);
  });
 
- $('cartTotal').textContent = 'Total: ' + money(total,cart[0]?.currency||'IDR');
+ $('cartTotal').textContent = 'Total: ' + Object.entries(totalsByCurrency)
+  .map(([currency,total]) => money(total,currency)).join(' • ');
 }
 
 function showProductDetail(product){

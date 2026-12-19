@@ -145,7 +145,7 @@ async function loadFinance(){
   const f=data?.[0]||{};
   $('commissionPercent').value=f.commission_percent??5;
   const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
-  box.textContent='Komisi: '+rp(f.platform_commission)+' • Hak penjual: '+rp(f.seller_earnings)+' • Tertahan: '+rp(f.pending_payouts)+' • Sudah dibayar: '+rp(f.completed_payouts);
+  box.textContent='Komisi IDR: '+rp(f.platform_commission)+' • Hak penjual IDR: '+rp(f.seller_earnings)+' • Tertahan: '+rp(f.pending_payouts)+' • Sudah dibayar: '+rp(f.completed_payouts);
  }
  const r=await db.rpc('marketplace_admin_list_payouts');
  payouts.replaceChildren();
@@ -188,7 +188,11 @@ async function loadOrders(){
   return;
  }
  const rows=data||[];
- const total=rows.reduce((n,o)=>n+Number(o.total_amount||0),0);
+ const totalsByCurrency=rows.reduce((acc,o)=>{
+  const currency=(o.currency||'IDR').toUpperCase();
+  acc[currency]=(acc[currency]||0)+Number(o.total_amount||0);
+  return acc;
+ },{});
  const pending=rows.filter(o=>o.status==='pending').length;
  const completed=rows.filter(o=>o.status==='completed').length;
  summary.replaceChildren();
@@ -196,7 +200,9 @@ async function loadOrders(){
  line.className='tag';
  line.textContent='Total pesanan: '+rows.length+' • Menunggu: '+pending+' • Selesai: '+completed;
  const value=document.createElement('h3');
- value.textContent='Total nilai pesanan: '+new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR'}).format(total);
+ value.textContent='Total nilai pesanan: '+Object.entries(totalsByCurrency).map(([currency,total])=>
+  new Intl.NumberFormat('id-ID',{style:'currency',currency}).format(total)
+ ).join(' • ')||'Rp0';
  const note=document.createElement('p');
  note.className='muted';
  note.textContent='Nilai pesanan tercatat, bukan dana yang sudah diterima atau dapat dicairkan.';
