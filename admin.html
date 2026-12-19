@@ -145,7 +145,7 @@ async function loadFinance(){
   const f=data?.[0]||{};
   $('commissionPercent').value=f.commission_percent??5;
   const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
-  box.textContent='Komisi: '+rp(f.platform_commission)+' • Hak penjual: '+rp(f.seller_earnings)+' • Tertahan: '+rp(f.pending_payouts)+' • Sudah dibayar: '+rp(f.completed_payouts);
+  box.textContent='Komisi IDR: '+rp(f.platform_commission)+' • Hak penjual IDR: '+rp(f.seller_earnings)+' • Tertahan: '+rp(f.pending_payouts)+' • Sudah dibayar: '+rp(f.completed_payouts);
  }
  const r=await db.rpc('marketplace_admin_list_payouts');
  payouts.replaceChildren();
