@@ -12,9 +12,10 @@ after the read-only preflight has confirmed the actual schema and a backup exist
 1. If the finance tables/functions do not exist, review and apply the original
    `marketplace-finance.sql` base migration first. If they already exist, do not
    rerun it blindly; reconcile the live definitions and data first.
-2. Confirm the commission snapshot column exists. If absent, review the relevant
-   `marketplace-finance-hardening.sql` prerequisite for that column before the
-   replacement functions.
+2. Confirm the commission snapshot column exists. If absent, review and apply only
+   the required `ALTER TABLE ... ADD COLUMN commission_percent_snapshot` statement
+   from `marketplace-finance-hardening.sql`. Do not run that entire file blindly:
+   it also replaces payment, sync, and payout functions.
 3. Apply `marketplace-payment-confirmation-safety.sql` only after confirming
    its referenced order columns and the exact function signature.
 4. Apply `marketplace-finance-sync-count-fix.sql`.
