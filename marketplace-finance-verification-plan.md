@@ -12,10 +12,20 @@ in a disposable/staging Supabase project with test users and test data.
 - [ ] Review RLS state, policies, and anon/authenticated EXECUTE grants.
 - [ ] Confirm the ledger unique constraint on `(order_id, entry_type)`.
 - [ ] Confirm payout status constraints and payment-reference/snapshot columns.
+- [ ] Review existing ledger balances by currency and historical payout requests before adopting IDR-only withdrawal rules.
+- [ ] Reconcile any legacy payout already paid or pending against actual transfer records; do not assume old requests were IDR-funded.
 - [ ] Stop if any required table, column, constraint, or function signature differs.
 - [ ] Save the query results and take a database backup before any migration.
 
-## Gate 1 — Identity and permission checks (staging)
+## Gate 1 — Existing data reconciliation
+
+- [ ] Group existing finance ledger rows by currency and entry type.
+- [ ] Sum pending, approved, paid, and rejected payout requests separately.
+- [ ] Compare historical payout requests with the currency mix and actual transfer evidence.
+- [ ] Investigate negative IDR available balance or legacy payout requests funded by non-IDR credits.
+- [ ] Do not rewrite, delete, or reclassify ledger history without a separately reviewed reconciliation plan.
+
+## Gate 2 — Identity and permission checks (staging)
 
 - [ ] Authenticated admin identity matches the exact email guard used by the SQL functions.
 - [ ] Non-admin authenticated user is rejected by every admin RPC.
@@ -23,7 +33,7 @@ in a disposable/staging Supabase project with test users and test data.
 - [ ] Seller can read only their own payout requests and finance ledger rows.
 - [ ] Seller cannot directly insert/update finance ledger or payout rows.
 
-## Gate 2 — Payment state machine (staging only)
+## Gate 3 — Payment state machine (staging only)
 
 - [ ] A newly created order starts with `payment_status = 'not_enabled'`.
 - [ ] Attempting admin confirmation for `not_enabled` is rejected.
@@ -33,7 +43,7 @@ in a disposable/staging Supabase project with test users and test data.
 - [ ] A second confirmation attempt is rejected.
 - [ ] An order with an invalid/empty/oversized reference is rejected.
 
-## Gate 3 — Ledger integrity (staging only)
+## Gate 4 — Ledger integrity (staging only)
 
 - [ ] Finance sync creates one commission row and one seller-credit row per eligible paid order.
 - [ ] Running finance sync again inserts zero duplicate rows.
@@ -42,7 +52,7 @@ in a disposable/staging Supabase project with test users and test data.
 - [ ] Unpaid, not-enabled, cancelled, or incomplete orders create no ledger rows.
 - [ ] IDR totals are reported separately; foreign-currency credits do not inflate IDR payout balance.
 
-## Gate 4 — Payout controls (staging only)
+## Gate 5 — Payout controls (staging only)
 
 - [ ] Unapproved sellers cannot request payout.
 - [ ] Zero, negative, fractional-Rupiah, or over-balance requests are rejected.
@@ -53,7 +63,7 @@ in a disposable/staging Supabase project with test users and test data.
 - [ ] Marking paid requires the admin to confirm a real manual transfer has already occurred.
 - [ ] No function or UI claims to transfer money automatically.
 
-## Gate 5 — UI and operational review
+## Gate 6 — UI and operational review
 
 - [ ] Admin finance summary loads and matches direct read-only ledger aggregates.
 - [ ] Seller balance/history displays only that seller's own IDR payout position.
