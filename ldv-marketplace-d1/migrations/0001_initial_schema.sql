@@ -1,7 +1,7 @@
 -- LDV Marketplace Cloudflare D1 schema
 -- Initial foundation only. Apply to the dedicated ldv-marketplace database after reviewing.
 -- Money is stored as integer minor units with an explicit ISO currency code.
-PRAGMA foreign_keys = ON;
+-- D1 enforces foreign keys by default; do not toggle PRAGMA foreign_keys in a migration.
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
