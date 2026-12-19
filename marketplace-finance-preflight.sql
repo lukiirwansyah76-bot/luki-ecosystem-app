@@ -141,7 +141,7 @@ select
   conname,
   pg_get_constraintdef(oid) as definition
 from pg_constraint
-where conrelid = 'public.marketplace_finance_ledger'::regclass
+where conrelid = to_regclass('public.marketplace_finance_ledger')
   and contype in ('u', 'p')
 order by conname;
 
@@ -150,7 +150,7 @@ select
   conname,
   pg_get_constraintdef(oid) as definition
 from pg_constraint
-where conrelid = 'public.marketplace_payout_requests'::regclass
+where conrelid = to_regclass('public.marketplace_payout_requests')
   and contype = 'c'
 order by conname;
 
