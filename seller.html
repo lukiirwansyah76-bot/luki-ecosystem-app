@@ -58,7 +58,7 @@ textarea{min-height:90px}button{padding:11px 15px;margin:5px 4px 5px 0;border:0;
 
 <section class="panel">
 <h2>Saldo & Keuangan</h2>
-<p class="muted">Saldo dari pesanan selesai dan pembayaran yang sudah diverifikasi admin.</p>
+<p class="muted">Saldo IDR dari pesanan selesai dan pembayaran yang sudah diverifikasi admin. Kredit mata uang lain belum dapat dicairkan.</p>
 <div id="sellerFinance" class="tag">Memuat saldo...</div>
 <label>Nominal pencairan (Rp)</label>
 <input id="payoutAmount" type="number" min="1" step="1" placeholder="Contoh: 50000">
@@ -102,7 +102,7 @@ async function loadSellerFinance(){
  if(r.error){box.textContent=r.error.message;return}
  const f=r.data?.[0]||{};
  const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
- box.textContent='Pendapatan: '+rp(f.total_earned)+' • Tertahan: '+rp(f.payout_reserved)+' • Saldo tersedia: '+rp(f.available_balance);
+ box.textContent='Pendapatan IDR: '+rp(f.total_earned)+' • Tertahan: '+rp(f.payout_reserved)+' • Saldo tersedia: '+rp(f.available_balance);
  const h=await db.from('marketplace_payout_requests')
   .select('amount,status,created_at').eq('seller_id',user.id)
   .order('created_at',{ascending:false}).limit(20);
