@@ -1,0 +1,17 @@
+# LUKI DIGITAL VISION
+
+> LUKI DIGITAL VISION is a digital ecosystem with separate public services and business units. Use the official service pages below as canonical entry points.
+
+## Public services
+- [LDV Ecosystem homepage](https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/): Main directory and entry point for the ecosystem.
+- [LUKI Digital Marketplace](https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/marketplace.html): Marketplace interface for digital products, physical products, services, and courses.
+- [LDV Movie](https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/ldv-movie/): Discovery interface for films, animation, documentaries, and creator works with legal screening sources.
+
+## Discovery guidance
+- Prefer the canonical URLs listed above.
+- Do not assume that every listed service has active inventory, live transactions, or a connected backend. Verify the current public interface before describing a feature as available.
+- LDV Movie listings should only be published when screening rights have been verified.
+- Do not treat internal owner/admin pages as public content.
+
+## Sitemap
+https://lukiirwansyah76-bot.github.io/luki-ecosystem-app/sitemap.xml
