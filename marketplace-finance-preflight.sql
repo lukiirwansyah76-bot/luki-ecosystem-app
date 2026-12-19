@@ -112,17 +112,6 @@ order by p.proname, arguments;
 -- from public.marketplace_finance_ledger group by currency
 -- order by source, currency;
 
--- 6) Only after confirming all three tables exist, inspect currency mix:
--- select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
--- from public.marketplace_products group by currency
--- union all
--- select 'marketplace_order_records', coalesce(currency, '(NULL)'), count(*)
--- from public.marketplace_order_records group by currency
--- union all
--- select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
--- from public.marketplace_finance_ledger group by currency
--- order by source, currency;
-
 -- Expected key columns:
 -- marketplace_profiles(user_id, seller_status)
 -- marketplace_products(currency)
