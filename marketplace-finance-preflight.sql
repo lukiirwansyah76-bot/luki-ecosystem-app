@@ -42,7 +42,77 @@ where n.nspname = 'public'
   )
 order by p.proname, arguments;
 
--- 3) Only after confirming all three tables exist, inspect currency mix:
+-- 3) Check Row Level Security state for Marketplace financial/order tables.
+select
+  c.relname as table_name,
+  c.relrowsecurity as rls_enabled,
+  c.relforcerowsecurity as rls_forced
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relkind = 'r'
+  and c.relname in (
+    'marketplace_profiles',
+    'marketplace_products',
+    'marketplace_order_records',
+    'marketplace_finance_settings',
+    'marketplace_finance_ledger',
+    'marketplace_payout_requests'
+  )
+order by c.relname;
+
+-- 4) List existing policies on those tables for manual review.
+select
+  schemaname,
+  tablename,
+  policyname,
+  permissive,
+  roles,
+  cmd,
+  qual,
+  with_check
+from pg_policies
+where schemaname = 'public'
+  and tablename in (
+    'marketplace_profiles',
+    'marketplace_products',
+    'marketplace_order_records',
+    'marketplace_finance_settings',
+    'marketplace_finance_ledger',
+    'marketplace_payout_requests'
+  )
+order by tablename, policyname;
+
+-- 5) Check whether the expected roles can execute the sensitive finance RPCs.
+select
+  p.proname as function_name,
+  pg_get_function_identity_arguments(p.oid) as arguments,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'marketplace_admin_finance_summary',
+    'marketplace_admin_sync_financials',
+    'marketplace_admin_confirm_payment',
+    'marketplace_seller_finance_summary',
+    'marketplace_seller_request_payout'
+  )
+order by p.proname, arguments;
+
+-- 6) Only after confirming all three tables exist, inspect currency mix:
+-- select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
+-- from public.marketplace_products group by currency
+-- union all
+-- select 'marketplace_order_records', coalesce(currency, '(NULL)'), count(*)
+-- from public.marketplace_order_records group by currency
+-- union all
+-- select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
+-- from public.marketplace_finance_ledger group by currency
+-- order by source, currency;
+
+-- 6) Only after confirming all three tables exist, inspect currency mix:
 -- select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
 -- from public.marketplace_products group by currency
 -- union all
