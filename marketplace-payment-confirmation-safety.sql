@@ -1,6 +1,7 @@
 -- LDV Marketplace: keep disabled-payment orders out of the paid ledger.
 -- This does not enable checkout or connect a payment gateway.
 -- Admin can verify only orders explicitly marked unpaid by a supported/manual flow.
+-- Preserve the commission snapshot used by the finance ledger.
 
 create or replace function public.marketplace_admin_confirm_payment(
   p_order_id uuid,
@@ -11,8 +12,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_order public.marketplace_order_records%rowtype;
+  v_rate numeric(5,2);
 begin
-  if (auth.jwt() ->> 'email') is distinct from 'lukiirwan@gmail.com' then
+  if (auth.jwt() ->> 'email') is distinct from 'lukiirwansyah76@gmail.com' then
     raise exception 'Akses admin ditolak';
   end if;
 
