@@ -24,12 +24,12 @@ begin
     coalesce((
       select sum(l.amount)
       from public.marketplace_finance_ledger l
-      where l.entry_type = 'platform_commission'
+      where l.entry_type = 'platform_commission' and l.currency = 'IDR'
     ), 0)::numeric,
     coalesce((
       select sum(l.amount)
       from public.marketplace_finance_ledger l
-      where l.entry_type = 'seller_credit'
+      where l.entry_type = 'seller_credit' and l.currency = 'IDR'
     ), 0)::numeric,
     coalesce((
       select sum(p.amount)
