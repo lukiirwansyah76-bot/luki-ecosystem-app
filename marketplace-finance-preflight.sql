@@ -137,6 +137,20 @@ order by p.proname, arguments;
 -- from public.marketplace_finance_ledger group by currency
 -- order by source, currency;
 
+-- Optional legacy payout reconciliation (run only after confirming the table exists).
+-- Payout requests have no currency column and are intended to be IDR.
+-- Compare these totals with IDR ledger credits and actual transfer records.
+-- select status, count(*) as requests, coalesce(sum(amount), 0) as total_idr
+-- from public.marketplace_payout_requests
+-- group by status
+-- order by status;
+
+-- Optional ledger balance by seller and currency for reconciliation.
+-- select seller_id, currency, entry_type, coalesce(sum(amount), 0) as total
+-- from public.marketplace_finance_ledger
+-- group by seller_id, currency, entry_type
+-- order by seller_id, currency, entry_type;
+
 
 -- 8) Verify critical columns used by payment verification and ledger integrity.
 select
