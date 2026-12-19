@@ -22,18 +22,38 @@ begin
     raise exception 'Referensi pembayaran wajib 4 sampai 200 karakter';
   end if;
 
+  select * into v_order
+  from public.marketplace_order_records
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Pesanan tidak ditemukan';
+  end if;
+
+  if v_order.status <> 'completed' then
+    raise exception 'Pesanan harus selesai sebelum pembayaran diverifikasi';
+  end if;
+
+  if v_order.payment_status <> 'unpaid' then
+    raise exception 'Verifikasi ditolak: pembayaran belum diaktifkan atau sudah diproses';
+  end if;
+
+  select commission_percent into v_rate
+  from public.marketplace_finance_settings
+  where id = true;
+
+  if v_rate is null then
+    raise exception 'Pengaturan komisi belum tersedia';
+  end if;
+
   update public.marketplace_order_records
   set payment_status = 'paid',
       payment_reference = trim(p_reference),
       paid_at = now(),
+      commission_percent_snapshot = v_rate,
       updated_at = now()
-  where id = p_order_id
-    and status = 'completed'
-    and payment_status = 'unpaid';
-
-  if not found then
-    raise exception 'Pesanan tidak ditemukan, belum selesai, belum berstatus unpaid, atau sudah dibayar';
-  end if;
+  where id = p_order_id;
 
   return 'Pembayaran terverifikasi secara manual. Jalankan sinkronisasi keuangan.';
 end;
