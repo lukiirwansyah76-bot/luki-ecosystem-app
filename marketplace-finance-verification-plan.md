@@ -4,6 +4,33 @@ This is a manual verification checklist for the finance migrations in this branc
 It is not an instruction to run writes against production. Run write-path tests only
 in a disposable/staging Supabase project with test users and test data.
 
+## Migration order and stop conditions
+
+The SQL files in this branch are not one interchangeable script. Use this order only
+after the read-only preflight has confirmed the actual schema and a backup exists:
+
+1. If the finance tables/functions do not exist, review and apply the original
+   `marketplace-finance.sql` base migration first. If they already exist, do not
+   rerun it blindly; reconcile the live definitions and data first.
+2. Confirm the commission snapshot column exists. If absent, review the relevant
+   `marketplace-finance-hardening.sql` prerequisite for that column before the
+   replacement functions.
+3. Apply `marketplace-payment-confirmation-safety.sql` only after confirming
+   its referenced order columns and the exact function signature.
+4. Apply `marketplace-finance-sync-count-fix.sql`.
+5. Apply `marketplace-finance-currency-safety.sql` only after reconciling historical
+   ledger currencies and payout requests. Payout requests have no currency column
+   and are treated as IDR by this design.
+6. Apply `marketplace-finance-summary-fix.sql`.
+7. Re-run the read-only preflight and compare the installed function signatures,
+   grants, constraints, and RLS policies with the intended definitions.
+
+Stop immediately if a live function has a different signature, a required column or
+constraint is absent, historical payout currency cannot be established, or any
+existing payout is not reconciled against actual transfer evidence. Do not apply
+base-table creation scripts over a live finance system without first reviewing
+their `CREATE TABLE IF NOT EXISTS`, seed, policy, and grant effects.
+
 ## Gate 0 — Read-only preflight
 
 - [ ] Run `marketplace-finance-preflight.sql` in Supabase SQL Editor.
