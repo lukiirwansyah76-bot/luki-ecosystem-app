@@ -1,0 +1,12 @@
+name = "ldv-marketplace-api"
+main = "src/index.js"
+compatibility_date = "2026-12-19"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ldv-marketplace"
+database_id = "REPLACE_WITH_DATABASE_ID_FROM_CLOUDFLARE"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://lukiirwansyah76-bot.github.io"
