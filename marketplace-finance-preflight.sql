@@ -34,6 +34,9 @@ from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in (
+    'marketplace_admin_list_payouts',
+    'marketplace_admin_decide_payout',
+    'marketplace_admin_set_commission',
     'marketplace_admin_finance_summary',
     'marketplace_admin_sync_financials',
     'marketplace_admin_confirm_payment',
@@ -111,6 +114,45 @@ order by p.proname, arguments;
 -- select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
 -- from public.marketplace_finance_ledger group by currency
 -- order by source, currency;
+
+
+-- 6) Verify critical columns used by payment verification and ledger integrity.
+select
+  table_name,
+  column_name,
+  data_type,
+  is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and (
+    (table_name = 'marketplace_order_records'
+      and column_name in ('payment_reference', 'paid_at', 'commission_percent_snapshot'))
+    or
+    (table_name = 'marketplace_finance_ledger'
+      and column_name in ('order_id', 'entry_type', 'currency'))
+    or
+    (table_name = 'marketplace_payout_requests'
+      and column_name in ('seller_id', 'amount', 'payout_destination', 'status'))
+  )
+order by table_name, column_name;
+
+-- 7) Confirm the ledger idempotency constraint exists before running finance sync.
+select
+  conname,
+  pg_get_constraintdef(oid) as definition
+from pg_constraint
+where conrelid = 'public.marketplace_finance_ledger'::regclass
+  and contype in ('u', 'p')
+order by conname;
+
+-- 8) Confirm the payout status constraint and allowed values.
+select
+  conname,
+  pg_get_constraintdef(oid) as definition
+from pg_constraint
+where conrelid = 'public.marketplace_payout_requests'::regclass
+  and contype = 'c'
+order by conname;
 
 -- Expected key columns:
 -- marketplace_profiles(user_id, seller_status)
