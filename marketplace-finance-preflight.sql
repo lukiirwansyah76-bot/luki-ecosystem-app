@@ -1,0 +1,65 @@
+-- LDV Marketplace finance migration preflight (READ ONLY).
+-- Run this first in Supabase SQL Editor. It does not modify schema or data.
+
+-- 1) Confirm the tables and columns required by the finance RPCs exist.
+select
+  t.table_name,
+  c.column_name,
+  c.data_type,
+  c.is_nullable
+from information_schema.tables t
+join information_schema.columns c
+  on c.table_schema = t.table_schema
+ and c.table_name = t.table_name
+where t.table_schema = 'public'
+  and t.table_type = 'BASE TABLE'
+  and t.table_name in (
+    'marketplace_profiles',
+    'marketplace_products',
+    'marketplace_order_records',
+    'marketplace_finance_settings',
+    'marketplace_finance_ledger',
+    'marketplace_payout_requests'
+  )
+order by t.table_name, c.ordinal_position;
+
+-- 2) Show existing currency values before using single-currency admin totals.
+-- Empty result for a table means the table is absent or has no currency values.
+select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
+from public.marketplace_products
+group by currency
+union all
+select 'marketplace_order_records', coalesce(currency, '(NULL)'), count(*)
+from public.marketplace_order_records
+group by currency
+union all
+select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
+from public.marketplace_finance_ledger
+group by currency
+order by source, currency;
+
+-- 3) Confirm the finance RPCs currently installed in the database.
+select
+  p.proname as function_name,
+  pg_get_function_identity_arguments(p.oid) as arguments,
+  pg_get_function_result(p.oid) as return_type,
+  p.prosecdef as security_definer
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'marketplace_admin_finance_summary',
+    'marketplace_admin_sync_financials',
+    'marketplace_admin_confirm_payment',
+    'marketplace_seller_finance_summary',
+    'marketplace_seller_request_payout'
+  )
+order by p.proname, arguments;
+
+-- Expected key columns:
+-- marketplace_profiles(user_id, seller_status)
+-- marketplace_order_records(id, seller_id, total_amount, currency, status,
+--   payment_status, commission_percent_snapshot)
+-- marketplace_finance_settings(id, commission_percent)
+-- marketplace_finance_ledger(order_id, seller_id, entry_type, amount, currency)
+-- marketplace_payout_requests(seller_id, amount, status)
