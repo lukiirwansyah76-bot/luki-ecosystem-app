@@ -15,10 +15,9 @@ This folder is intentionally isolated from the existing LDV Finance D1 database 
 
 ## Required Cloudflare values
 
-1. In Cloudflare D1, open the dedicated database named `ldv-marketplace` and copy its Database ID.
-2. Replace the placeholder `database_id` in `wrangler.toml`.
-3. Confirm the Worker name and allowed website origin before deploying.
-4. Keep Worker secrets out of Git. No secret is required for the read-only endpoints in this first stage.
+1. The `wrangler.toml` binding is now configured with the verified ID for the dedicated `ldv-marketplace` database.
+2. Confirm the Worker name and allowed website origin before deploying.
+3. Keep Worker secrets out of Git. No secret is required for the read-only endpoints in this first stage.
 
 ## Migration safety
 
