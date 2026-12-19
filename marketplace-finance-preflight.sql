@@ -1,7 +1,8 @@
 -- LDV Marketplace finance migration preflight (READ ONLY).
 -- Run this first in Supabase SQL Editor. It does not modify schema or data.
 
--- 1) Confirm the tables and columns required by the finance RPCs exist.
+-- 1) Confirm required tables and columns exist. Compare the result with
+-- the expected columns listed below before applying any migration.
 select
   t.table_name,
   c.column_name,
@@ -23,22 +24,7 @@ where t.table_schema = 'public'
   )
 order by t.table_name, c.ordinal_position;
 
--- 2) Show existing currency values before using single-currency admin totals.
--- Empty result for a table means the table is absent or has no currency values.
-select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
-from public.marketplace_products
-group by currency
-union all
-select 'marketplace_order_records', coalesce(currency, '(NULL)'), count(*)
-from public.marketplace_order_records
-group by currency
-union all
-select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
-from public.marketplace_finance_ledger
-group by currency
-order by source, currency;
-
--- 3) Confirm the finance RPCs currently installed in the database.
+-- 2) Confirm which finance RPCs are currently installed.
 select
   p.proname as function_name,
   pg_get_function_identity_arguments(p.oid) as arguments,
@@ -56,8 +42,20 @@ where n.nspname = 'public'
   )
 order by p.proname, arguments;
 
+-- 3) Only after confirming all three tables exist, inspect currency mix:
+-- select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
+-- from public.marketplace_products group by currency
+-- union all
+-- select 'marketplace_order_records', coalesce(currency, '(NULL)'), count(*)
+-- from public.marketplace_order_records group by currency
+-- union all
+-- select 'marketplace_finance_ledger', coalesce(currency, '(NULL)'), count(*)
+-- from public.marketplace_finance_ledger group by currency
+-- order by source, currency;
+
 -- Expected key columns:
 -- marketplace_profiles(user_id, seller_status)
+-- marketplace_products(currency)
 -- marketplace_order_records(id, seller_id, total_amount, currency, status,
 --   payment_status, commission_percent_snapshot)
 -- marketplace_finance_settings(id, commission_percent)
