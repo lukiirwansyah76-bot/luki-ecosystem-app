@@ -1,8 +1,27 @@
 -- LDV Marketplace finance migration preflight (READ ONLY).
 -- Run this first in Supabase SQL Editor. It does not modify schema or data.
 
--- 1) Confirm required tables and columns exist. Compare the result with
--- the expected columns listed below before applying any migration.
+-- 1) Report every required table, including missing tables.
+with expected(table_name) as (
+  values
+    ('marketplace_profiles'),
+    ('marketplace_products'),
+    ('marketplace_order_records'),
+    ('marketplace_finance_settings'),
+    ('marketplace_finance_ledger'),
+    ('marketplace_payout_requests')
+)
+select
+  e.table_name,
+  (t.table_name is not null) as table_exists
+from expected e
+left join information_schema.tables t
+  on t.table_schema = 'public'
+ and t.table_name = e.table_name
+ and t.table_type = 'BASE TABLE'
+order by e.table_name;
+
+-- 2) List the columns actually present for those tables.
 select
   t.table_name,
   c.column_name,
@@ -24,7 +43,7 @@ where t.table_schema = 'public'
   )
 order by t.table_name, c.ordinal_position;
 
--- 2) Confirm which finance RPCs are currently installed.
+-- 3) Confirm which finance RPCs are currently installed.
 select
   p.proname as function_name,
   pg_get_function_identity_arguments(p.oid) as arguments,
@@ -45,7 +64,7 @@ where n.nspname = 'public'
   )
 order by p.proname, arguments;
 
--- 3) Check Row Level Security state for Marketplace financial/order tables.
+-- 4) Check Row Level Security state for Marketplace financial/order tables.
 select
   c.relname as table_name,
   c.relrowsecurity as rls_enabled,
@@ -64,7 +83,7 @@ where n.nspname = 'public'
   )
 order by c.relname;
 
--- 4) List existing policies on those tables for manual review.
+-- 5) List existing policies on those tables for manual review.
 select
   schemaname,
   tablename,
@@ -86,7 +105,7 @@ where schemaname = 'public'
   )
 order by tablename, policyname;
 
--- 5) Check whether the expected roles can execute the sensitive finance RPCs.
+-- 6) Check whether the expected roles can execute all sensitive finance RPCs.
 select
   p.proname as function_name,
   pg_get_function_identity_arguments(p.oid) as arguments,
@@ -96,6 +115,9 @@ from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in (
+    'marketplace_admin_list_payouts',
+    'marketplace_admin_decide_payout',
+    'marketplace_admin_set_commission',
     'marketplace_admin_finance_summary',
     'marketplace_admin_sync_financials',
     'marketplace_admin_confirm_payment',
@@ -104,7 +126,7 @@ where n.nspname = 'public'
   )
 order by p.proname, arguments;
 
--- 6) Only after confirming all three tables exist, inspect currency mix:
+-- 7) Only after confirming the relevant tables exist, inspect currency mix:
 -- select 'marketplace_products' as source, coalesce(currency, '(NULL)') as currency, count(*) as rows
 -- from public.marketplace_products group by currency
 -- union all
@@ -116,7 +138,7 @@ order by p.proname, arguments;
 -- order by source, currency;
 
 
--- 6) Verify critical columns used by payment verification and ledger integrity.
+-- 8) Verify critical columns used by payment verification and ledger integrity.
 select
   table_name,
   column_name,
@@ -136,7 +158,7 @@ where table_schema = 'public'
   )
 order by table_name, column_name;
 
--- 7) Confirm the ledger idempotency constraint exists before running finance sync.
+-- 9) Confirm the ledger idempotency constraint exists before running finance sync.
 select
   conname,
   pg_get_constraintdef(oid) as definition
@@ -145,7 +167,7 @@ where conrelid = to_regclass('public.marketplace_finance_ledger')
   and contype in ('u', 'p')
 order by conname;
 
--- 8) Confirm the payout status constraint and allowed values.
+-- 10) Confirm the payout status constraint and allowed values.
 select
   conname,
   pg_get_constraintdef(oid) as definition
@@ -158,7 +180,7 @@ order by conname;
 -- marketplace_profiles(user_id, seller_status)
 -- marketplace_products(currency)
 -- marketplace_order_records(id, seller_id, total_amount, currency, status,
---   payment_status, commission_percent_snapshot)
+--   payment_status, payment_reference, paid_at, commission_percent_snapshot)
 -- marketplace_finance_settings(id, commission_percent)
 -- marketplace_finance_ledger(order_id, seller_id, entry_type, amount, currency)
 -- marketplace_payout_requests(seller_id, amount, status)
