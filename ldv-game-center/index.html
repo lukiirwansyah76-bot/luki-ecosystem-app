@@ -13,18 +13,18 @@
 <body><div class="wrap">
 <header class="top"><a class="brand" href="#">LDV <span>GAME CENTER</span></a><span class="pill">BETA • GRATIS</span></header>
 <main>
-<section class="hero"><div class="eyebrow">PLAY • DISCOVER • HAVE FUN</div><h1>Waktunya main.<br><span style="color:var(--cyan)">Level up</span> harimu.</h1><p>Kumpulan game ringan yang bisa dimainkan langsung dari browser HP. Tanpa instalasi, tanpa biaya masuk.</p><div class="hero-actions"><button class="btn" onclick="openGame()">Mainkan game pertama</button><a class="btn alt" href="#koleksi">Jelajahi koleksi</a></div></section>
+<section class="hero"><div class="eyebrow">PLAY • DISCOVER • HAVE FUN</div><h1>Waktunya main.<br><span style="color:var(--cyan)">Level up</span> harimu.</h1><p>Kumpulan game ringan karya LDV yang bisa dimainkan langsung dari browser HP. Tanpa instalasi, tanpa biaya masuk.</p><div class="hero-actions"><button class="btn" onclick="openGame()">Mainkan game pertama</button><a class="btn alt" href="#koleksi">Jelajahi koleksi</a></div></section>
 <section class="panel"><h2>⚡ Game perdana: Tap Rush</h2><p>Uji kecepatan jarimu. Tekan target sebanyak mungkin sebelum waktu habis.</p><button class="btn" onclick="openGame()">Mulai Tap Rush</button></section>
 <section id="gamebox" class="gamebox"><div class="score">WAKTU: <b id="time">15</b> detik · SKOR: <b id="score">0</b></div><button id="target" onclick="tap()">TAP<br>START!</button><p id="message" class="score">Tekan tombol untuk memulai permainan.</p><button class="play" onclick="closeGame()">Tutup game</button></section>
 <div id="koleksi" class="section-head"><h2>Jelajahi game</h2><small>Game original dan pilihan legal</small></div>
 <div class="filters"><button class="filter active" data-cat="Semua">Semua</button><button class="filter" data-cat="Arcade">Arcade</button><button class="filter" data-cat="Puzzle">Puzzle</button><button class="filter" data-cat="Adventure">Adventure</button><button class="filter" data-cat="Racing">Racing</button></div>
 <div class="grid" id="games">
 <article class="game" data-cat="Arcade"><div class="art">⚡</div><h3>Tap Rush</h3><p>Tes refleks dalam tantangan 15 detik.</p><div class="bottom"><span class="tag">ARCADE · GRATIS</span><button class="play" onclick="openGame()">Main</button></div></article>
-<article class="game" data-cat="Puzzle"><div class="art">🧩</div><h3>Daily Puzzle</h3><p>Tantangan logika harian. Segera hadir.</p><div class="bottom"><span class="tag">PUZZLE</span><button class="play" disabled>Segera</button></div></article>
+<article class="game" data-cat="Puzzle"><div class="art">🧠</div><h3>Memory Match</h3><p>Temukan 8 pasangan kartu dan latih ingatanmu.</p><div class="bottom"><span class="tag">PUZZLE · GRATIS</span><a class="play" href="memory-match.html">Main</a></div></article>
 <article class="game" data-cat="Adventure"><div class="art">🗺️</div><h3>Mini Quest</h3><p>Petualangan mini karya LDV. Segera hadir.</p><div class="bottom"><span class="tag">ADVENTURE</span><button class="play" disabled>Segera</button></div></article>
 <article class="game" data-cat="Racing"><div class="art">🏁</div><h3>Neon Sprint</h3><p>Tantangan kecepatan. Segera hadir.</p><div class="bottom"><span class="tag">RACING</span><button class="play" disabled>Segera</button></div></article>
 </div>
-</main><footer>© 2026 LUKI DIGITAL VISION · LDV GAME CENTER<br>Game perdana dibuat khusus untuk LDV. Koleksi pihak ketiga hanya akan ditambahkan setelah lisensi distribusinya diverifikasi.</footer>
+</main><footer>© 2026 LUKI DIGITAL VISION · LDV GAME CENTER<br>Game original LDV. Koleksi pihak ketiga hanya akan ditambahkan setelah lisensi distribusinya diverifikasi.</footer>
 </div>
 <script>
 let score=0,remaining=15,timer=null,playing=false;
