@@ -446,4 +446,14 @@ installButton.addEventListener("click",async()=>{
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", async () => { try { const registration = await navigator.serviceWorker.register("./sw.js"); registration.update().catch(() => {}); } catch (_) {} }); }
 </script>
+
+<style id="ldv-digital-world-launcher">
+#ldv-digital-world-launcher{position:fixed;z-index:99980;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:58px;height:58px;border:1px solid #65d8ed;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#174d68,#091d2e 68%);box-shadow:0 8px 28px #0009;color:#fff;font:25px/1 system-ui;cursor:pointer}
+#ldv-digital-world-launcher:focus-visible{outline:3px solid #e9bd72;outline-offset:4px}
+</style>
+<button id="ldv-digital-world-launcher" type="button" aria-label="Buka LDV Digital World" title="LDV Digital World">🌐</button>
+<script>
+document.getElementById("ldv-digital-world-launcher")?.addEventListener("click",()=>{location.href="https://lukiirwansyah76-bot.github.io/web3-vision/?ecosystem=1"});
+</script>
+
 </body></html>
